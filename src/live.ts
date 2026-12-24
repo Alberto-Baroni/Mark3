@@ -1,6 +1,9 @@
 import { EditorView, Decoration, WidgetType } from "@codemirror/view";
 import { StateEffect, StateField, EditorState, Range } from "@codemirror/state";
-import { autocompletion } from "@codemirror/autocomplete";
+import { autocompletion, acceptCompletion } from "@codemirror/autocomplete";
+import { keymap } from "@codemirror/view";
+import { Prec } from "@codemirror/state";
+import { markdownSuggestions } from "./completions";
 import { markup, enrich, blocks } from "./render";
 import { Entry, resolveId } from "../desktop/links";
 
@@ -133,8 +136,10 @@ export function writing(
           }),
         ]
       : [],
+    Prec.high(keymap.of([{ key: "Tab", run: acceptCompletion }])),
     autocompletion({
       override: [
+        markdownSuggestions,
         (ctx) => {
           const hit = ctx.matchBefore(/\[\[[^\]\n|]*/);
           if (!hit) return null;

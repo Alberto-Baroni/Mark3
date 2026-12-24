@@ -7,6 +7,8 @@ import { destination } from "./export";
 import type { Entry } from "../desktop/links";
 import type { Library } from "../desktop/repository";
 import "./style.css";
+import { GoTo, MarkdownCheck, Position } from "./assistance";
+import { startCompletion } from "@codemirror/autocomplete";
 
 import { DocumentTab } from "./editor";
 import type { Api } from "../desktop/preload";
@@ -118,6 +120,36 @@ function App() {
     return () => clearTimeout(timer);
   }, [tab, tab?.text]);
   const mode = tab?.mode;
+  const [numbers, setNumbers] = useState(
+    () => localStorage.getItem("lineNumbers") !== "off",
+  );
+  const [tool, setTool] = useState<"goto" | "check" | "">("");
+  useEffect(() => {
+    setTool("");
+  }, [tab]);
+  useEffect(() => {
+    localStorage.setItem("lineNumbers", numbers ? "on" : "off");
+    tab?.view.requestMeasure();
+  }, [numbers, tab]);
+  function assist(next: "goto" | "check" | "suggest" | "numbers") {
+    if (!tab) return;
+    if (mode === "read") switchMode("edit");
+    if (next === "numbers") {
+      setNumbers(mode === "read" || !numbers);
+      return;
+    }
+    if (next === "suggest") {
+      requestAnimationFrame(() => {
+        tab.view.focus();
+        startCompletion(tab.view);
+      });
+    } else if (next === "goto") {
+      setTool("goto");
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLInputElement>("#goto")?.select(),
+      );
+    } else setTool(tool === "check" ? "" : "check");
+  }
   const serial = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -235,6 +267,7 @@ function App() {
   }
   function switchMode(next: DocumentTab["mode"]) {
     if (tab) {
+      if (next === "read") setTool("");
       tab.mode = next;
       refresh();
     }
@@ -287,7 +320,15 @@ function App() {
         return;
       }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.shiftKey && e.key.toLowerCase() === "m" && tab) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!lock.current) assist("check");
+        return;
+      }
       const commands: Record<string, () => void> = {
+        g: () => assist("goto"),
+        " ": () => assist("suggest"),
         n: create,
         o: () => choose(!e.shiftKey),
         s: () => tab && void run(() => save(tab, e.shiftKey).then(() => {})),
@@ -578,6 +619,12 @@ function App() {
             </button>
           </div>
         )}
+        {tab && tool === "goto" && (
+          <GoTo key={tab.key} tab={tab} close={() => setTool("")} />
+        )}
+        {tab && tool === "check" && (
+          <MarkdownCheck key={tab.key} tab={tab} close={() => setTool("")} />
+        )}
         {tab?.recovered && (
           <div className="notice">
             Bozza recuperata · Salva con nome per conservarla.
@@ -588,14 +635,14 @@ function App() {
             {error} ×
           </button>
         )}
-        <div className={"workspace " + mode}>
+        <div className={"workspace " + mode + (numbers ? "" : " hide-numbers")}>
           {tab && <div ref={editor} className="source" />}
           <section key={tab?.key}>
             {tab ? (
               <article ref={article} onClick={follow} key={active} />
             ) : (
               <div className="welcome">
-                <label>Mark3 / 1.1.0</label>
+                <label>Mark3 / 1.2.0</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>
@@ -621,6 +668,32 @@ function App() {
           >
             Storico file
           </button>
+        )}
+        {tab && (
+          <div className="editor-actions">
+            <label>Editor</label>
+            <button
+              aria-label="Numeri di riga"
+              aria-pressed={numbers && mode !== "read"}
+              onClick={() => assist("numbers")}
+            >
+              Numeri di riga
+            </button>
+            <button onClick={() => assist("goto")} title="Ctrl+G">
+              Vai alla riga…
+            </button>
+            <button
+              aria-label="Verifica Markdown"
+              aria-pressed={tool === "check"}
+              onClick={() => assist("check")}
+              title="Ctrl+Maiusc+M"
+            >
+              Verifica Markdown
+            </button>
+            <button onClick={() => assist("suggest")} title="Ctrl+Spazio">
+              Suggerimenti
+            </button>
+          </div>
         )}
         <label>Struttura</label>
         {contents}
@@ -649,6 +722,9 @@ function App() {
       <footer>
         {busy ? "Caricamento…" : (lib?.files.length ?? 0) + " documenti"}
         <span className="grow">{active || tab?.name}</span>
+        {tab && mode !== "read" && (
+          <Position tab={tab} open={() => assist("goto")} />
+        )}
         {tab?.dirty ? "Modifiche non salvate · " : ""}UTF-8
       </footer>
     </div>

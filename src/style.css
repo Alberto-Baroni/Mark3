@@ -504,3 +504,66 @@ article section {
 .cm-editor .mark-search input[aria-invalid="true"] {
   border-color: #d65039;
 }
+.workspace.hide-numbers .cm-editor .cm-lineNumbers {
+  display: none !important;
+}
+.editor-actions button[aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--tint);
+}
+.editor-actions button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.goto,
+.md-check {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+.goto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.goto input {
+  width: 125px;
+  cursor: text;
+  margin: 0;
+}
+.goto label {
+  margin: 0;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 13px;
+}
+.md-check {
+  max-height: 24vh;
+  overflow: auto;
+  font-size: 13px;
+}
+.md-check .bar {
+  position: sticky;
+  top: -6px;
+  background: var(--panel);
+}
+.finding {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+.finding b {
+  color: var(--brand);
+  padding-right: 7px;
+}
+.finding.error b {
+  color: #d74b32;
+}
+.finding small {
+  color: var(--muted);
+}
+.cm-editor .cm-tooltip-autocomplete {
+  font-size: 14px;
+}

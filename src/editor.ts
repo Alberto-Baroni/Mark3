@@ -54,6 +54,8 @@ const altSelection = EditorView.mouseSelectionStyle.of((view, start) => {
 export class DocumentTab {
   readonly theme = new Compartment();
   readonly view: EditorView;
+  onPosition?: () => void;
+  disposed = false;
   saved: string;
   text: string;
   timer?: number;
@@ -101,6 +103,7 @@ export class DocumentTab {
         this.writing.of([]),
         EditorView.contentAttributes.of({ "aria-label": "Sorgente Markdown" }),
         EditorView.updateListener.of((u) => {
+          if (u.docChanged || u.selectionSet) this.onPosition?.();
           if (!u.docChanged) return;
           this.text = u.state.doc.toString();
           this.timer ??= window.setTimeout(() => {
@@ -135,6 +138,7 @@ export class DocumentTab {
     openSearchPanel(this.view);
   }
   destroy() {
+    this.disposed = true;
     clearTimeout(this.timer);
     this.view.destroy();
   }

@@ -1,6 +1,6 @@
 {
   "name": "mark3",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "",
   "main": "build/main.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "test:ui": "npm run build && node tests/ui.cjs",
     "package": "npm run build && node tools/package.cjs",
     "acceptance": "npm run build && node tests/acceptance.cjs",
-    "test:history": "npm run build && node tests/history-ui.cjs"
+    "test:history": "npm run build && node tests/history-ui.cjs",
+    "test:assistance": "npm run build && node tests/assistance.cjs"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "^6.5.3",
@@ -32,6 +33,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "cytoscape": "^3.35.1",
+    "decode-named-character-reference": "^1.3.0",
     "diff": "^10.0.1",
     "dompurify": "^3.5.2",
     "electron": "^45.8.2",

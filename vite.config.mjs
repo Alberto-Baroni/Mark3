@@ -1,5 +1,14 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 export default defineConfig({
+  // The lint worker cannot use the DOM-based HTML entity decoder.
+  resolve: {
+    alias: {
+      "decode-named-character-reference": fileURLToPath(
+        import.meta.resolve("decode-named-character-reference"),
+      ),
+    },
+  },
   build: {
     commonjsOptions: { ignore: ["katex"] },
     rollupOptions: {
