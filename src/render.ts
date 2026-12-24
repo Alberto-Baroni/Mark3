@@ -3,7 +3,7 @@ import tasks from "markdown-it-task-lists";
 import notes from "markdown-it-footnote";
 import tex from "markdown-it-texmath";
 import clean from "dompurify";
-import { wikiMarkdown, slug, decode } from "../desktop/links";
+import { wikiMarkdown, slug } from "../desktop/links";
 
 const md = new MarkdownIt({ html: false })
   .use(tasks)
@@ -74,7 +74,7 @@ function load(file: string) {
   });
 }
 let mermaid: Promise<void> | undefined, math: Promise<void> | undefined;
-async function diagram(code: string) {
+export async function diagram(code: string) {
   await (mermaid ??= load("mermaid").then(() =>
     global.mermaid.initialize({
       startOnLoad: false,
@@ -155,6 +155,20 @@ async function typeset(el: HTMLElement) {
     FORBID_TAGS: ["a", "image", "foreignObject"],
   });
 }
+export async function imageSource(id: string, url: string, key: string) {
+  if (/^data:/i.test(url)) {
+    if (
+      url.length > Math.ceil((20 * 1024 * 1024) / 3) * 4 + 32 ||
+      !/^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)
+    )
+      return { error: "Immagine incorporata non valida o troppo grande" };
+    return { src: url };
+  }
+  if (/^(?:[a-z][\w+.-]*:|[\\/]{2})/i.test(url) && !/^[a-z]:[\\/]/i.test(url))
+    return { error: "Immagine esterna non disponibile offline" };
+  return window.mark3.image(id, url, key);
+}
+
 export async function enrich(
   root: HTMLElement,
   id: string,
@@ -170,7 +184,16 @@ export async function enrich(
     ].map(async (el) => {
       try {
         if (el instanceof HTMLImageElement) {
-          el.src = await window.mark3.image(id, decode(el.dataset.path!), key);
+          const result = await imageSource(id, el.dataset.path!, key);
+          el.removeAttribute("data-path");
+          if ("error" in result) {
+            const label = el.alt || "Immagine";
+            const note = document.createElement("small");
+            note.className = "problem";
+            note.textContent = label + " · " + result.error;
+            el.replaceWith(note);
+            warnings.push(note.textContent);
+          } else el.src = result.src;
         } else if (el.classList.contains("formula")) await typeset(el);
         else {
           const lang = el.className.replace("language-", "").toLowerCase();

@@ -10,6 +10,7 @@ import {
   replaceAll,
   closeSearchPanel,
 } from "@codemirror/search";
+import { bindDivider } from "./resize";
 import { runScopeHandlers } from "@codemirror/view";
 
 export const documentSearch = search({
@@ -99,8 +100,14 @@ export const documentSearch = search({
               : findNext)(view);
       } else if (runScopeHandlers(view, e, "search-panel")) e.preventDefault();
     };
+    const panel = document.createElement("div"),
+      bar = document.createElement("div");
+    panel.className = "search-container";
+    panel.append(dom, bar);
+    const dispose = bindDivider(bar, "search", () => view.requestMeasure());
     return {
-      dom,
+      dom: panel,
+      destroy: dispose,
       top: true,
       mount() {
         sync();

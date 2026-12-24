@@ -3,7 +3,42 @@ import type { Library } from "./repository";
 import type { Entry, Publication } from "./links";
 import type { Page } from "./publish";
 import type { Revision, Attribution } from "./fileHistory";
+import type { McpStatus, Command } from "./mcp";
+import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  llm: (settings: Settings, generation?: Generation): Promise<LlmResult> =>
+    ipcRenderer.invoke("llm", settings, generation),
+  cancelLlm: () => ipcRenderer.send("llm-cancel"),
+  mcpCreate: (id: string, text: string): Promise<boolean> =>
+    ipcRenderer.invoke("mcp-create", id, text),
+  mcpControl: (action: string, write = false): Promise<McpStatus | undefined> =>
+    ipcRenderer.invoke("mcp-control", action, write),
+  mcpListen: (cb: (cmd: Command) => Promise<unknown>) => {
+    const receive = async (_: unknown, key: string, cmd: Command) => {
+      try {
+        const data = await cb(cmd);
+        ipcRenderer.send("mcp-result", key, { data });
+      } catch (e) {
+        ipcRenderer.send("mcp-result", key, {
+          error: e instanceof Error ? e.message : "Operazione MCP fallita",
+        });
+      }
+    };
+    ipcRenderer.on("mcp-action", receive);
+    return () => {
+      ipcRenderer.off("mcp-action", receive);
+    };
+  },
+  proofScope: (): Promise<string> => ipcRenderer.invoke("proof-scope"),
+  spell: (lang: string, words: string[], suggest = ""): Promise<string[]> =>
+    ipcRenderer.invoke("spell", lang, words, suggest),
+  grammarConfig: (action = ""): Promise<boolean> =>
+    ipcRenderer.invoke("grammar-config", action),
+  grammar: (
+    lang: string,
+    text: string,
+  ): Promise<import("./language").Match[]> =>
+    ipcRenderer.invoke("grammar", lang, text),
   fileHistory: (
     key: string,
   ): Promise<{ path: string; revisions: Revision[] }> =>
@@ -34,7 +69,11 @@ const api = {
     ipcRenderer.invoke("paste-image", key, data),
   insert: (key: string): Promise<string | undefined> =>
     ipcRenderer.invoke("insert", key),
-  image: (id: string, path: string, key: string): Promise<string> =>
+  image: (
+    id: string,
+    path: string,
+    key: string,
+  ): Promise<{ src: string } | { error: string }> =>
     ipcRenderer.invoke("image", id, path, key),
   graphic: (format: string, data: string): Promise<void> =>
     ipcRenderer.invoke("graphic", format, data),

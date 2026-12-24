@@ -45,7 +45,9 @@ async function test() {
     await page.locator("article figure img").waitFor();
     await page.locator("article .formula svg").first().waitFor();
     await page.locator("article pre.shiki").waitFor();
-    await page.locator("article img[data-path][src]").waitFor();
+    const example = page.locator('article img[alt="Esempio"][src^="data:image/svg+xml"]');
+    await example.waitFor();
+    await example.evaluate((image) => image.decode());
     for (const ext of ["svg", "png"]) {
       const graphic = path.join(dir, "flow." + ext);
       await app.evaluate(({ dialog }, graphic) => {
@@ -56,7 +58,7 @@ async function test() {
       }, graphic);
       await click(ext.toUpperCase());
       for (let i = 0; i < 50; i++) {
-        if (await fs.stat(graphic).catch(() => null)) break;
+        if ((await fs.stat(graphic).catch(() => null))?.size > 500) break;
         await page.waitForTimeout(100);
       }
       assert((await fs.stat(graphic)).size > 500);

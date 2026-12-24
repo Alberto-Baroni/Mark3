@@ -2,6 +2,9 @@ import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
 import { realpath } from "node:fs/promises";
 import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
 import { scan, read, Library } from "./repository";
+import { setupLlm } from "./llm";
+import { setupMcp } from "./mcp";
+import { language } from "./language";
 import { features } from "./features";
 import { Drafts, normalize, encode, inspect, replace } from "./storage";
 
@@ -18,6 +21,7 @@ else
       webPreferences: {
         preload: join(__dirname, "preload.js"),
         sandbox: true,
+        spellcheck: false,
         contextIsolation: true,
         nodeIntegration: false,
       },
@@ -26,6 +30,10 @@ else
       if (win.isMinimized()) win.restore();
       win.focus();
     });
+    win.webContents.session.webRequest.onBeforeRequest(
+      { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
+      (_, done) => done({ cancel: true }),
+    );
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.on("close", (e) => {
@@ -38,6 +46,9 @@ else
     const open = new Map<string, { file: string; raw: string }>();
     type Session = { root: string; library: Library; single: boolean };
     let current: Session | undefined, pending: Session | undefined;
+    setupLlm(win);
+    const stopMcp = setupMcp(win, () => current);
+    language(win, () => current);
     const activate = features(win, () => current, open);
     const filters = [{ name: "Markdown", extensions: ["md", "markdown"] }];
     ipcMain.handle("choose", async (_, single: boolean) => {
@@ -56,6 +67,7 @@ else
       return pending.library;
     });
     ipcMain.handle("activate", () => {
+      stopMcp();
       current = pending;
       pending = undefined;
       open.clear();

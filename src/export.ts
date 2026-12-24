@@ -1,4 +1,4 @@
-import { markup, enrich, png } from "./render";
+import { markup, enrich, png, imageSource } from "./render";
 import { decode, slug, resolveId, refs, Publication } from "../desktop/links";
 import type { DocumentTab } from "./editor";
 export function destination(id: string, href: string, files: string[]) {
@@ -28,12 +28,9 @@ export async function publish(
       for (const r of refs(text).reverse()) {
         if (r.image) {
           try {
-            const img = await window.mark3.image(
-              id,
-              decode(r.url),
-              doc?.key ?? "",
-            );
-            raw = raw.slice(0, r.start) + img + raw.slice(r.end);
+            const img = await imageSource(id, r.url, doc?.key ?? "");
+            if ("error" in img) warnings.push(r.url + " · " + img.error);
+            else raw = raw.slice(0, r.start) + img.src + raw.slice(r.end);
           } catch {
             warnings.push(r.url);
           }

@@ -16,6 +16,16 @@ async function pack() {
     platform: "node",
     outfile: dir + "/main.js",
   });
+  require("esbuild").buildSync({
+    entryPoints: ["build/hunspell.js"],
+    bundle: true,
+    platform: "node",
+    define: { "import.meta.url": "moduleURL" },
+    banner: {
+      js: 'const moduleURL=require("node:url").pathToFileURL(__filename).href;',
+    },
+    outfile: "build/spell.cjs",
+  });
   fs.writeFileSync(
     dir + "/package.json",
     JSON.stringify({
@@ -54,6 +64,7 @@ async function pack() {
       directories: { app: dir, output: "release" },
       electronVersion: require("electron/package.json").version,
       electronDist: path.resolve("node_modules/electron/dist"),
+      files: ["**/*", "!dist/dict/**/*", "!hunspell.js"],
       asar: true,
       npmRebuild: false,
       compression: "normal",
@@ -65,6 +76,8 @@ async function pack() {
         deleteAppDataOnUninstall: false,
       },
       extraResources: [
+        { from: "build/spell.cjs", to: "spell.cjs" },
+        { from: "dist/dict", to: "dict" },
         { from: ".stage/NOTICES.txt", to: "NOTICES.txt" },
         { from: "tools/pandoc-3.15", to: "tools/pandoc-3.15" },
         { from: "examples", to: "examples" },

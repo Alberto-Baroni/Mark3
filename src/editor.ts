@@ -1,3 +1,4 @@
+import { proofMarks } from "./proof";
 import { basicSetup, EditorView } from "codemirror";
 import {
   EditorSelection,
@@ -56,6 +57,7 @@ export class DocumentTab {
   readonly view: EditorView;
   onPosition?: () => void;
   disposed = false;
+  revision: string = crypto.randomUUID();
   saved: string;
   text: string;
   timer?: number;
@@ -77,6 +79,7 @@ export class DocumentTab {
       doc: text,
       extensions: [
         basicSetup,
+        proofMarks,
         documentSearch,
         Prec.high(altSelection),
         EditorView.domEventHandlers({
@@ -105,6 +108,7 @@ export class DocumentTab {
         EditorView.updateListener.of((u) => {
           if (u.docChanged || u.selectionSet) this.onPosition?.();
           if (!u.docChanged) return;
+          this.revision = crypto.randomUUID();
           this.text = u.state.doc.toString();
           this.timer ??= window.setTimeout(() => {
             this.timer = undefined;

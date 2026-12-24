@@ -79,7 +79,9 @@ export function GoTo({ tab, close }: { tab: DocumentTab; close: () => void }) {
 export function MarkdownCheck({
   tab,
   close,
+  fix,
 }: {
+  fix: (f: import("./ai").Fix) => void;
   tab: DocumentTab;
   close: () => void;
 }) {
@@ -161,13 +163,34 @@ export function MarkdownCheck({
         </button>
       </div>
       {issues?.slice(0, limit).map((issue, i) => (
-        <button
-          className={"finding " + issue.severity}
-          key={i}
-          onClick={() => jump(view, issue.line, issue.column)}
-        >
-          <b>Riga {issue.line}</b> {issue.message} <small>{issue.code}</small>
-        </button>
+        <div className="finding-row" key={i}>
+          <button
+            className={"finding " + issue.severity}
+            onClick={() => jump(view, issue.line, issue.column)}
+          >
+            <b>Riga {issue.line}</b> {issue.message} <small>{issue.code}</small>
+          </button>
+          <button
+            title="Suggerisci correzione con IA"
+            onClick={() => {
+              if (tab.text !== text) return;
+              const doc = view.state.doc;
+              fix({
+                from: doc.line(Math.max(1, issue.line - 1)).from,
+                to: doc.line(Math.min(doc.lines, issue.line + 1)).to,
+                reason:
+                  issue.code +
+                  " · " +
+                  issue.message +
+                  " alla riga " +
+                  (issue.line === 1 ? 1 : 2) +
+                  " del passaggio.",
+              });
+            }}
+          >
+            Correggi con IA
+          </button>
+        </div>
       ))}
       {issues && issues.length > limit && (
         <button onClick={() => show(limit + 100)}>Altre segnalazioni</button>

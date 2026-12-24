@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { McpPanel, execute } from "./mcp";
+import type { McpStatus } from "../desktop/mcp";
+import { AI, type Fix } from "./ai";
+import { Divider } from "./resize";
+import { Proof } from "./proof";
+import { Diagram } from "./diagram";
 import { Panel } from "./panels";
 import { markup, enrich } from "./render";
 import { listenForColumns, writing } from "./live";
@@ -70,6 +76,12 @@ function Tree({
 function App() {
   const [lib, setLib] = useState<Library>();
   const [entries, index] = useState<Entry[]>([]);
+  const [mcp, setMcp] = useState<McpStatus>();
+  const [fix, setFix] = useState<Fix>();
+  function ai(f?: Fix) {
+    setFix(f);
+    panelSet("AI");
+  }
   const [panel, panelSet] = useState("");
   const [focus, setFocus] = useState(false),
     [typewriter, setTypewriter] = useState(false);
@@ -123,7 +135,7 @@ function App() {
   const [numbers, setNumbers] = useState(
     () => localStorage.getItem("lineNumbers") !== "off",
   );
-  const [tool, setTool] = useState<"goto" | "check" | "">("");
+  const [tool, setTool] = useState<"goto" | "check" | "proof" | "">("");
   useEffect(() => {
     setTool("");
   }, [tab]);
@@ -249,6 +261,8 @@ function App() {
       const next = await window.mark3.choose(single);
       if (!next || !(await release(tabs))) return;
       await window.mark3.activate();
+      setMcp(undefined);
+      index([]);
       setLib(next);
       querySet("");
       setFilter("");
@@ -257,6 +271,69 @@ function App() {
       if (next.initial) await show(next.initial, "", true);
     });
   }
+  React.useLayoutEffect(() =>
+    window.mark3.mcpListen(async (cmd) => {
+      if (!lib || !mcp) throw Error("Sessione MCP non attiva");
+      if (lock.current || (panel && panel !== "MCP"))
+        throw Error("Mark3 occupato, riprova");
+      if (
+        !mcp.write &&
+        ["mark3_edit", "mark3_save", "mark3_create"].includes(cmd.tool)
+      )
+        throw Error("Sola lettura");
+      lock.current = true;
+      setBusy(true);
+      try {
+        if (cmd.tool === "mark3_create" && cmd.id) {
+          const id = cmd.id;
+          if (
+            tabs.some((t) => t.id === id) ||
+            !(await window.mark3.mcpCreate(id, cmd.text ?? ""))
+          )
+            throw Error(
+              "Creazione non riuscita. Verifica cartella, nome e file già presenti.",
+            );
+          setLib((old) =>
+            old && !old.files.includes(id)
+              ? { ...old, files: [...old.files, id] }
+              : old,
+          );
+          await show(id);
+          return { id, created: true };
+        }
+        return await execute(
+          cmd,
+          lib,
+          tabs,
+          tab,
+          entries,
+          async (id, mode) => {
+            let doc = tabs.find((t) => t.id === id);
+            if (!doc) {
+              const key = crypto.randomUUID();
+              const text = await window.mark3.read(id, key);
+              doc = new DocumentTab(
+                key,
+                id.split("/").pop()!,
+                text,
+                id,
+                refresh,
+                setError,
+              );
+              add(doc);
+            } else setTab(doc);
+            if (mode) doc.mode = mode;
+            refresh();
+            return doc;
+          },
+          save,
+        );
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+    }),
+  );
   function close(doc: DocumentTab) {
     void run(async () => {
       if (!(await release([doc]))) return;
@@ -271,6 +348,10 @@ function App() {
       tab.mode = next;
       refresh();
     }
+  }
+  function proof() {
+    if (mode === "read") switchMode("edit");
+    setTool("proof");
   }
   function search() {
     if (!tab) return;
@@ -303,6 +384,13 @@ function App() {
     const off = window.mark3.closing(
       () =>
         void run(async () => {
+          if (
+            (panel === "Mermaid" || panel === "AI") &&
+            !window.confirm(
+              "Chiudere Mark3 e scartare eventuali proposte non applicate?",
+            )
+          )
+            return;
           if (await release(tabs)) window.mark3.exit();
         }),
     );
@@ -311,12 +399,18 @@ function App() {
         theme("");
         return;
       }
+      if (panel === "Mermaid" || panel === "AI") return;
       if (panel) {
         if (
           e.key === "Escape" &&
           !document.querySelector(".panel fieldset:disabled")
         )
           panelSet("");
+        return;
+      }
+      if (e.key === "F7" && tab) {
+        e.preventDefault();
+        proof();
         return;
       }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -436,19 +530,32 @@ function App() {
   return (
     <div inert={busy} className={dark ? "app dark" : "app"}>
       <style>{css}</style>
-      {panel && (
-        <Panel
-          panel={panel}
-          tab={tab}
-          entries={entries}
-          files={lib?.files ?? []}
-          tabs={tabs}
-          showHistory={() => panelSet("Storico file")}
+      {panel === "AI" && tab ? (
+        <AI tab={tab} fix={fix} close={() => panelSet("")} />
+      ) : panel === "MCP" ? (
+        <McpPanel
+          status={mcp}
+          set={setMcp}
           close={() => panelSet("")}
-          open={navigate}
-          reset={reset}
-          theme={theme}
+          library={lib}
         />
+      ) : panel === "Mermaid" && tab ? (
+        <Diagram tab={tab} close={() => panelSet("")} />
+      ) : (
+        panel && (
+          <Panel
+            panel={panel}
+            tab={tab}
+            entries={entries}
+            files={lib?.files ?? []}
+            tabs={tabs}
+            showHistory={() => panelSet("Storico file")}
+            close={() => panelSet("")}
+            open={navigate}
+            reset={reset}
+            theme={theme}
+          />
+        )
       )}
       <header inert={!!panel}>
         <strong>Mark3</strong>
@@ -484,6 +591,13 @@ function App() {
           Salva con nome
         </button>
         <span className="grow" />
+        <button
+          aria-pressed={!!mcp}
+          className={mcp ? "selected" : ""}
+          onClick={() => panelSet("MCP")}
+        >
+          {mcp ? (mcp.write ? "MCP · Scrittura" : "MCP · Lettura") : "MCP"}
+        </button>
         <button onClick={() => panelSet("Esporta")} disabled={!tab && !lib}>
           Esporta
         </button>
@@ -535,6 +649,7 @@ function App() {
           </>
         )}
       </aside>
+      <Divider pane="repository" inert={!!panel} />
       <main inert={!!panel}>
         {!!tabs.length && (
           <div className="tabs">
@@ -614,16 +729,43 @@ function App() {
             >
               Immagine
             </button>
+            <button onClick={() => panelSet("Mermaid")}>Mermaid</button>
+            <button onClick={() => ai()}>Assistente IA</button>
+            <button
+              title="F7"
+              aria-pressed={tool === "proof"}
+              onClick={() => (tool === "proof" ? setTool("") : proof())}
+            >
+              Correttore
+            </button>
             <button onClick={search} title="Ctrl+F">
               Cerca e sostituisci
             </button>
           </div>
         )}
+        {tab && mode !== "read" && (
+          <Proof
+            key={tab.key}
+            tab={tab}
+            open={tool === "proof"}
+            fix={ai}
+            show={proof}
+            close={() => setTool("")}
+          />
+        )}
         {tab && tool === "goto" && (
           <GoTo key={tab.key} tab={tab} close={() => setTool("")} />
         )}
         {tab && tool === "check" && (
-          <MarkdownCheck key={tab.key} tab={tab} close={() => setTool("")} />
+          <MarkdownCheck
+            fix={ai}
+            key={tab.key}
+            tab={tab}
+            close={() => setTool("")}
+          />
+        )}
+        {tab && mode !== "read" && (tool === "proof" || tool === "check") && (
+          <Divider key={tool} pane={tool} />
         )}
         {tab?.recovered && (
           <div className="notice">
@@ -637,12 +779,13 @@ function App() {
         )}
         <div className={"workspace " + mode + (numbers ? "" : " hide-numbers")}>
           {tab && <div ref={editor} className="source" />}
+          {mode === "split" && <Divider pane="source" />}
           <section key={tab?.key}>
             {tab ? (
               <article ref={article} onClick={follow} key={active} />
             ) : (
               <div className="welcome">
-                <label>Mark3 / 1.2.0</label>
+                <label>Mark3 / 1.5.0</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>
@@ -659,6 +802,7 @@ function App() {
           </section>
         </div>
       </main>
+      <Divider pane="outline" inert={!!panel} />
       <aside inert={!!panel}>
         {tab && (
           <button

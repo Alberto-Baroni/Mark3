@@ -18,7 +18,19 @@ body {
   color: var(--ink);
   background: var(--panel);
   display: grid;
-  grid-template-columns: clamp(190px, 21vw, 310px) 1fr clamp(155px, 17vw, 260px);
+  --repo-width: clamp(
+    145px,
+    var(--size-repository, clamp(190px, 21vw, 310px)),
+    min(37vw, 50vw - 120px)
+  );
+  --outline-width: clamp(
+    135px,
+    var(--size-outline, clamp(155px, 17vw, 260px)),
+    min(33vw, 50vw - 190px)
+  );
+  grid-template-columns: var(--repo-width) 7px minmax(0, 1fr) 7px var(
+      --outline-width
+    );
   grid-template-rows: 55px 1fr 30px;
   height: 100vh;
 }
@@ -122,6 +134,8 @@ label {
   margin-bottom: 18px;
 }
 main {
+  /* Keep CodeMirror's sticky panels below application dialogs. */
+  isolation: isolate;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -280,8 +294,9 @@ button:disabled {
 }
 @media (max-width: 1100px) {
   .app:has(.split) {
-    grid-template-columns: 190px 1fr;
+    grid-template-columns: var(--repo-width) 7px minmax(0, 1fr);
   }
+  .app:has(.split) .divider-outline,
   .app:has(.split) aside:last-of-type {
     display: none;
   }
@@ -566,4 +581,238 @@ article section {
 }
 .cm-editor .cm-tooltip-autocomplete {
   font-size: 14px;
+}
+.spell-error,
+.grammar-error {
+  text-decoration: underline wavy #d93742;
+  text-underline-offset: 3px;
+}
+.grammar-error {
+  text-decoration-color: #308cea;
+}
+.proof {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 12px;
+  max-height: 30%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.proof > div,
+.models {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.proof button,
+.models button {
+  padding: 5px 7px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.proof select,
+.diagram select {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+}
+.panel.diagram {
+  width: min(1280px, 94vw);
+  height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.canvas {
+  display: grid;
+  grid-template-columns: clamp(20%, var(--size-diagram, 40%), 80%) 9px minmax(
+      0,
+      1fr
+    );
+  min-height: 180px;
+  flex: 1;
+}
+.canvas textarea,
+.drawing {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: auto;
+  min-width: 0;
+}
+.canvas textarea {
+  background: var(--panel);
+  color: inherit;
+  resize: none;
+  font:
+    15px/1.65 Consolas,
+    monospace;
+}
+.drawing {
+  background: white;
+  color: #243147;
+}
+.drawing pre {
+  white-space: pre-wrap;
+  color: #962535;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--panel);
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.divider.columns {
+  width: 7px;
+  cursor: col-resize;
+}
+.divider.rows {
+  height: 9px;
+  cursor: row-resize;
+}
+.divider::after {
+  content: "";
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.5;
+}
+.divider.columns::after {
+  width: 3px;
+  height: 36px;
+}
+.divider.rows::after {
+  height: 3px;
+  width: 36px;
+}
+.divider:is(:hover, :focus-visible, .dragging) {
+  background: var(--tint);
+}
+.divider:is(:hover, :focus-visible, .dragging)::after {
+  opacity: 1;
+  background: var(--brand);
+}
+.split .source {
+  flex: 0 0 clamp(20%, var(--size-source, 50%), calc(80% - 7px));
+}
+.split > section {
+  min-width: 0;
+}
+.cm-editor .cm-panels-top:has(.search-container) {
+  display: flex;
+  flex-direction: column;
+  max-height: 65%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cm-editor .search-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cm-editor .mark-search {
+  height: var(--size-search, auto);
+  min-height: 48px;
+  overflow: auto;
+  position: relative;
+  padding-right: 24px;
+}
+.cm-editor .mark-search [name="close"] {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  border: 0;
+  padding: 2px 4px;
+}
+main > .proof,
+main > .md-check {
+  min-height: 46px;
+  max-height: min(42%, 100% - 220px);
+  flex-shrink: 1;
+}
+main > .proof {
+  height: var(--size-proof, auto);
+}
+main > .md-check {
+  height: var(--size-check, auto);
+}
+.panel.ai {
+  width: min(1200px, 96vw);
+  height: 92vh;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+}
+.ai fieldset {
+  padding: 0;
+  margin: 0;
+}
+.ai-row,
+.finding-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.finding-row .finding {
+  flex: 1;
+}
+.ai-row input {
+  width: auto;
+  min-width: 130px;
+  flex: 1;
+  margin: 0;
+}
+.ai-row input[aria-label="URL base API"] {
+  flex: 2;
+}
+.ai fieldset textarea {
+  resize: vertical;
+  min-height: 60px;
+  height: 78px;
+  max-height: 24vh;
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+.ai .canvas {
+  grid-template-columns: clamp(20%, var(--size-ai, 50%), 80%) 9px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.ai .drawing img {
+  max-width: 100%;
+}
+.ai .canvas section,
+.ai-original {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.ai .canvas article {
+  margin: 0;
+  padding: 0;
+}
+.ai .bar span {
+  white-space: normal;
+}
+.ai-row select {
+  max-width: 230px;
+}
+.ai .canvas .drawing img {
+  height: auto;
 }

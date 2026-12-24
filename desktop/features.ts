@@ -19,6 +19,7 @@ import {
   collect,
   rewrite,
 } from "./catalog";
+import { decode } from "./links";
 import { read } from "./repository";
 import { git } from "./git";
 import { fileHistory } from "./fileHistory";
@@ -104,35 +105,55 @@ export function features(
   ipcMain.handle("source", (_, id) =>
     read(current().root, current().library, id),
   );
-  ipcMain.handle("image", async (_, id: string, path: string, key: string) => {
-    if (!path || /^([\\/]|.*:)/.test(path))
-      throw Error("Immagine esterna bloccata");
+  ipcMain.handle("image", async (_, id: string, url: string, key: string) => {
     const s = session(),
       file =
         open.get(key)?.file ??
         (s?.library.files.includes(id) ? join(s.root, id) : "");
-    if (!file) throw Error("Salva prima il documento");
+    if (!file) return { error: "Salva prima il documento" };
     const root =
       s && !s.single && within(s.root, file) ? s.root : dirname(file);
-    const dest = resolve(dirname(file), path);
-    if (!within(root, dest)) throw Error("Immagine esterna");
-    const real = await fs.realpath(dest);
+    const path = decode(url.split(/[?#]/, 1)[0]);
     if (
-      !within(root, real) ||
-      !/\.(png|jpe?g|gif|webp|svg)$/i.test(real) ||
-      (await fs.stat(real)).size > 20 * 1024 * 1024
+      !path ||
+      /^[\\/]{2}|[\x00-\x1f]/.test(path) ||
+      path.replace(/^[a-z]:[\\/]/i, "").includes(":")
     )
-      throw Error("Immagine non valida");
-    return (
-      "data:image/" +
-      extname(real)
+      return { error: "Percorso immagine non consentito" };
+    // A single leading slash refers to the document library, never the drive root.
+    const dest = path.startsWith("/")
+      ? resolve(root, path.slice(1))
+      : resolve(dirname(file), path);
+    const outside = { error: "Immagine fuori dalla cartella autorizzata" };
+    if (!within(root, dest)) return outside;
+    try {
+      const real = await fs.realpath(dest);
+      if (!within(root, real)) return outside;
+      const stat = await fs.stat(real);
+      if (!stat.isFile() || !/\.(png|jpe?g|gif|webp|svg)$/i.test(real))
+        return { error: "Formato immagine non supportato" };
+      if (stat.size > 20 * 1024 * 1024)
+        return { error: "Immagine oltre 20 MiB" };
+      const type = extname(real)
         .slice(1)
         .toLowerCase()
         .replace(/^jpg$/, "jpeg")
-        .replace(/^svg$/, "svg+xml") +
-      ";base64," +
-      (await fs.readFile(real)).toString("base64")
-    );
+        .replace(/^svg$/, "svg+xml");
+      return {
+        src:
+          "data:image/" +
+          type +
+          ";base64," +
+          (await fs.readFile(real)).toString("base64"),
+      };
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR")
+        return { error: "Immagine non trovata" };
+      if (code === "EPERM" || code === "EACCES" || code === "ELOOP")
+        return { error: "Immagine non accessibile" };
+      throw e;
+    }
   });
   ipcMain.handle("paste-image", async (_, key: string, data: ArrayBuffer) => {
     const doc = open.get(key);
