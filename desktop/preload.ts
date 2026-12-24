@@ -2,7 +2,16 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { Library } from "./repository";
 import type { Entry, Publication } from "./links";
 import type { Page } from "./publish";
+import type { Revision, Attribution } from "./fileHistory";
 const api = {
+  fileHistory: (
+    key: string,
+  ): Promise<{ path: string; revisions: Revision[] }> =>
+    ipcRenderer.invoke("file-history", key),
+  fileVersion: (key: string, sha: string): Promise<string> =>
+    ipcRenderer.invoke("file-version", key, sha),
+  fileBlame: (key: string, sha: string, text: string): Promise<Attribution[]> =>
+    ipcRenderer.invoke("file-blame", key, sha, text),
   index: (cb: (list: Entry[]) => void, error: (msg: string) => void) => {
     const receive = (_: unknown, list: Entry[]) => cb(list),
       fail = (_: unknown, msg: string) => error(msg);

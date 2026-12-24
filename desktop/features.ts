@@ -21,6 +21,7 @@ import {
 } from "./catalog";
 import { read } from "./repository";
 import { git } from "./git";
+import { fileHistory } from "./fileHistory";
 import { publish } from "./publish";
 export function features(
   win: BrowserWindow,
@@ -195,6 +196,30 @@ export function features(
   });
   ipcMain.handle("publish", (_, options, pages) =>
     publish(win, options, pages),
+  );
+  // Bind revision lookups to an open document. No paths or Git options from the renderer.
+  const histories = new WeakMap<
+    object,
+    Awaited<ReturnType<typeof fileHistory>>
+  >();
+  function historyFor(key: string) {
+    const doc = open.get(key);
+    const history = doc && histories.get(doc);
+    if (!history) throw Error("Riapri lo storico del file.");
+    return history;
+  }
+  ipcMain.handle("file-history", async (_, key: string) => {
+    const doc = open.get(key);
+    if (!doc) throw Error("Salva prima il file in un repository Git.");
+    const history = await fileHistory(doc.file);
+    histories.set(doc, history);
+    return { path: history.path, revisions: history.revisions };
+  });
+  ipcMain.handle("file-version", (_, key: string, sha: string) =>
+    historyFor(key).text(sha),
+  );
+  ipcMain.handle("file-blame", (_, key: string, sha: string, text: string) =>
+    historyFor(key).blame(sha, text),
   );
   ipcMain.handle("git", async (_, cmd: string, value: string) => {
     if (cmd === "stage" && !current().library.files.includes(value))

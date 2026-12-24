@@ -1,6 +1,6 @@
 {
   "name": "mark3",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "",
   "main": "build/main.js",
   "scripts": {
@@ -9,7 +9,8 @@
     "start": "npm run build && electron .",
     "test:ui": "npm run build && node tests/ui.cjs",
     "package": "npm run build && node tools/package.cjs",
-    "acceptance": "npm run build && node tests/acceptance.cjs"
+    "acceptance": "npm run build && node tests/acceptance.cjs",
+    "test:history": "npm run build && node tests/history-ui.cjs"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "^6.5.3",
@@ -23,12 +24,15 @@
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
     "@types/markdown-it": "^14.2.0",
     "@types/markdown-it-footnote": "^3.0.4",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "cytoscape": "^3.35.1",
+    "diff": "^10.0.1",
     "dompurify": "^3.5.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
@@ -38,6 +42,7 @@
     "markdown-it-footnote": "^4.1.0",
     "markdown-it-task-lists": "^2.1.1",
     "markdown-it-texmath": "^1.0.0",
+    "markdownlint": "^0.42.2",
     "mathjax": "^3.2.2",
     "mermaid": "^13.0.0",
     "pdfjs-dist": "^6.5.438",
@@ -54,6 +59,7 @@
     "minimatch": "11.0.22",
     "app-builder-lib": {
       "semver": "7.8.6"
-    }
+    },
+    "katex": "0.19.1"
   }
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import type { DocumentTab } from "./editor";
 import type { Entry, Publication } from "../desktop/links";
 import { publish } from "./export";
+import { FileHistory } from "./history";
 
 type Props = {
   panel: string;
@@ -9,6 +10,7 @@ type Props = {
   tab?: DocumentTab;
   tabs: DocumentTab[];
   files: string[];
+  showHistory: () => void;
   close: () => void;
   open: (id: string) => void;
   reset: (id?: string) => Promise<void>;
@@ -110,6 +112,7 @@ export function Panel({
   tabs,
   files,
   close,
+  showHistory,
   open,
   reset,
   theme,
@@ -173,8 +176,13 @@ export function Panel({
           {panel === "Grafo" && (
             <Graph entries={entries} active={active} open={open} />
           )}
+          {panel === "Storico file" && tab && <FileHistory doc={tab} />}
           {panel === "Git" && (
             <>
+              <button className="primary" disabled={!tab} onClick={showHistory}>
+                Storico file
+              </button>{" "}
+              <span>Blame e confronto tra revisioni</span>
               <p>
                 Indica il nome del branch, il messaggio del commit o un URL
                 HTTPS per la clonazione. Il commit include solo le modifiche già

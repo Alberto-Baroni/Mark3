@@ -1,0 +1,121 @@
+.panel:has(.git-history) {
+  width: min(1450px, 96vw);
+  padding: 18px 22px;
+  max-height: 95vh;
+}
+.git-history .bar > strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.revision-layout {
+  display: grid;
+  grid-template-columns: clamp(215px, 24vw, 310px) minmax(0, 1fr);
+  height: 65vh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.revision-list {
+  overflow: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 8px;
+}
+.revision-list input {
+  margin: 0 0 8px;
+}
+.git-history .revision-list button,
+.git-history .attribution button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.git-history button[aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--brand);
+}
+.git-history small {
+  display: block;
+  color: var(--muted);
+  margin: 3px 0;
+}
+.revision-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 12px;
+}
+.revision-caption {
+  margin: 6px 4px 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  max-height: 70px;
+  overflow: auto;
+}
+.revision-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.revision-pair select {
+  min-width: 0;
+}
+.revision-lines {
+  overflow: auto;
+  margin: 0;
+  flex: 1;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.comparison,
+.comparison > div,
+.attribution {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.comparison > div {
+  grid-template-columns: 46px minmax(0, 1fr);
+  border-right: 1px solid var(--line);
+}
+.attribution {
+  grid-template-columns: 165px 46px minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.revision-lines span {
+  color: var(--muted);
+  text-align: right;
+  padding: 5px 7px;
+  user-select: none;
+  font: 12px monospace;
+}
+.revision-lines code {
+  background: none;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 0;
+  padding: 3px 7px;
+}
+.revision-lines .removed {
+  background: #e351512c;
+  box-shadow: inset 3px 0 #db5252;
+}
+.revision-lines .added {
+  background: #21ad752a;
+  box-shadow: inset 3px 0 #21a575;
+}
+.git-history .totals {
+  padding-inline: 6px;
+  font-size: 13px;
+}
+.git-history .attribution button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}

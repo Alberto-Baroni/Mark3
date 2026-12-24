@@ -36,7 +36,17 @@ async function test() {
           filePaths: [file],
         });
       }, file);
-    await pick(process.cwd());
+    const guide = path.join(dir, "guide");
+    await fs.mkdir(path.join(guide, "docs"), { recursive: true });
+    await fs.copyFile(
+      "docs/requisiti.md",
+      path.join(guide, "docs/requisiti.md"),
+    );
+    await fs.writeFile(
+      path.join(guide, "README.md"),
+      "# Mark3\n\n[Requisiti](docs/requisiti.md)",
+    );
+    await pick(guide);
     await page.getByText("Apri repository", { exact: true }).first().click();
     await page.locator("article a").getByText("Requisiti").click();
     await page.locator("article nav button").first().click();
@@ -51,7 +61,7 @@ async function test() {
     assert.equal(await page.locator(".tabs div").count(), 2);
     await page.getByLabel("Chiudi README.md").click();
     await page.locator("article table").waitFor();
-    await pick(path.resolve("README.md"));
+    await pick(path.join(guide, "README.md"));
     await page.getByText("Apri file", { exact: true }).click();
     await page.locator("article a").getByText("Requisiti").click();
     await page.getByRole("alert").waitFor();

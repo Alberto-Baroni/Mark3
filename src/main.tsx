@@ -312,8 +312,7 @@ function App() {
     };
   });
   useEffect(() => {
-    if (tab && !panel && mode !== "read")
-      return listenForColumns(tab.view);
+    if (tab && !panel && mode !== "read") return listenForColumns(tab.view);
   }, [tab, mode, panel]);
   function jump(hash: string) {
     const target = Array.from(
@@ -403,6 +402,7 @@ function App() {
           entries={entries}
           files={lib?.files ?? []}
           tabs={tabs}
+          showHistory={() => panelSet("Storico file")}
           close={() => panelSet("")}
           open={navigate}
           reset={reset}
@@ -595,7 +595,7 @@ function App() {
               <article ref={article} onClick={follow} key={active} />
             ) : (
               <div className="welcome">
-                <label>Mark3 / 1.0.3</label>
+                <label>Mark3 / 1.1.0</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>
@@ -613,6 +613,15 @@ function App() {
         </div>
       </main>
       <aside inert={!!panel}>
+        {tab && (
+          <button
+            className="selected"
+            onClick={() => panelSet("Storico file")}
+            title="Git · Cronologia, blame e confronto"
+          >
+            Storico file
+          </button>
+        )}
         <label>Struttura</label>
         {contents}
         {entry && (
