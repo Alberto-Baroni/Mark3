@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+.npm-cache/
+*.log
+.test-*/
+
+tools/pandoc*/
+tools/pandoc.zip
+.stage/
+release/
