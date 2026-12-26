@@ -7,7 +7,7 @@ async function pack() {
     throw Error("Eseguire prima tools/pandoc.ps1");
   const dir = ".stage";
   fs.mkdirSync(dir, { recursive: true });
-  fs.cpSync("dist", dir + "/dist", { recursive: true });
+  fs.cpSync("build/renderer", dir + "/renderer", { recursive: true });
   fs.copyFileSync("build/preload.js", dir + "/preload.js");
   require("esbuild").buildSync({
     entryPoints: ["build/main.js"],
@@ -63,8 +63,8 @@ async function pack() {
       productName: "Mark3",
       directories: { app: dir, output: "release" },
       electronVersion: require("electron/package.json").version,
-      electronDist: path.resolve("node_modules/electron/dist"),
-      files: ["**/*", "!dist/dict/**/*", "!hunspell.js"],
+      electronDist: path.dirname(require("electron")),
+      files: ["main.js", "preload.js", "renderer/**/*", "!renderer/dict/**/*", "NOTICES.txt"],
       asar: true,
       npmRebuild: false,
       compression: "normal",
@@ -77,7 +77,7 @@ async function pack() {
       },
       extraResources: [
         { from: "build/spell.cjs", to: "spell.cjs" },
-        { from: "dist/dict", to: "dict" },
+        { from: "build/renderer/dict", to: "dict" },
         { from: ".stage/NOTICES.txt", to: "NOTICES.txt" },
         { from: "tools/pandoc-3.15", to: "tools/pandoc-3.15" },
         { from: "examples", to: "examples" },

@@ -10,6 +10,7 @@ export default defineConfig({
     },
   },
   build: {
+    outDir: "build/renderer",
     commonjsOptions: { ignore: ["katex"] },
     rollupOptions: {
       output: {

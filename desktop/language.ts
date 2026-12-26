@@ -67,7 +67,7 @@ export function language(
             workerData: join(
               app.isPackaged
                 ? process.resourcesPath
-                : join(app.getAppPath(), "dist"),
+                : join(__dirname, "renderer"),
               "dict",
               dict,
             ),

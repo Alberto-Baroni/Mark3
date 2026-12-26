@@ -164,6 +164,6 @@ else
       await drafts.update(key);
       open.delete(key);
     });
-    return win.loadFile(join(app.getAppPath(), "dist/index.html"));
+    return win.loadFile(join(__dirname, "renderer/index.html"));
   });
 app.on("window-all-closed", () => app.quit());

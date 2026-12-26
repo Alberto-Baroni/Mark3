@@ -14,7 +14,7 @@
 | src/main.tsx | Stato delle schede, filtro, albero ricorsivo, navigazione e lettura React. |
 | src/style.css | Layout e temi a variabili CSS. |
 
-TypeScript compila il processo principale e il preload in CommonJS nella cartella build. Vite compila React in dist con URL relativi. Electron carica il documento HTML locale senza server di sviluppo.
+TypeScript compila il processo principale e il preload in CommonJS nella cartella build. Vite compila React in build/renderer con URL relativi. Electron carica il documento HTML locale senza server di sviluppo.
 
 ## Apertura e lettura
 
