@@ -1,0 +1,148 @@
+.app aside .vector-trigger {
+  background: var(--tint);
+  color: var(--brand);
+  margin: 2px 0;
+}
+.panel.vectors {
+  display: flex;
+  flex-direction: column;
+  width: min(980px, 95vw);
+  max-height: 94vh;
+  height: 860px;
+  gap: 10px;
+  padding: 18px 22px;
+}
+.panel.vectors .bar {
+  margin: 0;
+}
+.panel.vectors fieldset {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.vector-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vectors .vector-row input,
+.vectors .vector-row label {
+  flex: 1;
+  min-width: 145px;
+  margin: 0;
+}
+.vectors .vector-row label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.vectors .vector-row button,
+.vectors .vector-row select {
+  margin: 0;
+}
+.vectors .vector-row input {
+  height: 35px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.vectors small,
+.vectors .vector-row span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.vectors .vector-row [role="alert"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.vectors .vector-row [role="status"] {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.vector-log {
+  border-radius: 11px;
+  overflow: auto;
+  min-height: 145px;
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.vector-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  max-width: 430px;
+  margin: auto;
+  height: 100%;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.vector-empty strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+.vector-empty svg {
+  margin-bottom: 10px;
+  color: var(--brand);
+}
+.vector-turn {
+  padding-bottom: 18px;
+}
+.vector-turn > strong {
+  font-size: 17px;
+}
+.vector-turn h3 {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.vector-answer {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.panel.vectors .vector-answer button {
+  padding: 1px 5px;
+  color: var(--brand);
+  background: var(--tint);
+}
+.vector-result {
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 6px 0;
+  background: var(--paper);
+}
+.panel.vectors .vector-result button {
+  color: var(--brand);
+  font-weight: 600;
+  white-space: normal;
+  text-align: left;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 3px 4px;
+  margin: 0 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.vector-result details {
+  padding: 0;
+}
+.vector-result summary {
+  white-space: normal;
+  line-height: 1.45;
+  margin: 0;
+  padding: 5px;
+  font-size: 13px;
+}
+.vector-result pre {
+  max-height: 240px;
+  font-size: 13px;
+}
+.vectors form small {
+  display: block;
+  margin-top: 8px;
+}

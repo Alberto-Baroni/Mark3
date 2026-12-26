@@ -5,7 +5,7 @@ import { diagram, svgUrl, markup } from "./render";
 import { blocks } from "./prose";
 import { Divider } from "./resize";
 
-const presets = {
+export const presets = {
   ollama: ["Ollama", "http://127.0.0.1:11434/v1"],
   studio: ["LM Studio", "http://127.0.0.1:1234/v1"],
   dgx: ["DGX Spark · rete privata", ""],
@@ -14,7 +14,7 @@ const presets = {
 type Profile = Settings["profile"];
 export type Fix = { from: number; to: number; reason: string };
 const sessionKeys = new Map<string, string>();
-function settings(profile: Profile): Settings {
+export function settings(profile: Profile): Settings {
   const base =
     localStorage.getItem("ai.base." + profile) ?? presets[profile][1];
   return {

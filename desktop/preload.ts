@@ -6,6 +6,18 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  vectors: (
+    request: import("./vectorService").VectorRequest,
+  ): Promise<import("./vectorService").VectorReply> =>
+    ipcRenderer.invoke("vectors", request),
+  stopVectors: () => ipcRenderer.send("vector-cancel"),
+  vectorProgress: (show: (msg: string) => void) => {
+    const receive = (_: unknown, msg: string) => show(msg);
+    ipcRenderer.on("vector-progress", receive);
+    return () => {
+      ipcRenderer.off("vector-progress", receive);
+    };
+  },
   llm: (settings: Settings, generation?: Generation): Promise<LlmResult> =>
     ipcRenderer.invoke("llm", settings, generation),
   cancelLlm: () => ipcRenderer.send("llm-cancel"),

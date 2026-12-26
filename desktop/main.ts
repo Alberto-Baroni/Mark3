@@ -3,6 +3,7 @@ import { realpath } from "node:fs/promises";
 import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
 import { scan, read, Library } from "./repository";
 import { setupLlm } from "./llm";
+import { setupVectors } from "./vectorService";
 import { setupMcp } from "./mcp";
 import { language } from "./language";
 import { features } from "./features";
@@ -47,6 +48,7 @@ else
     type Session = { root: string; library: Library; single: boolean };
     let current: Session | undefined, pending: Session | undefined;
     setupLlm(win);
+    const stopVectors = setupVectors(win, () => current);
     const stopMcp = setupMcp(win, () => current);
     language(win, () => current);
     const activate = features(win, () => current, open);
@@ -68,6 +70,7 @@ else
     });
     ipcMain.handle("activate", () => {
       stopMcp();
+      stopVectors();
       current = pending;
       pending = undefined;
       open.clear();

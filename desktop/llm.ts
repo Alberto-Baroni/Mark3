@@ -5,7 +5,7 @@ import { request as http } from "node:http";
 import { request as https } from "node:https";
 import { z } from "zod";
 
-const config = z.object({
+export const config = z.object({
   profile: z.enum(["ollama", "studio", "dgx", "local"]),
   base: z.string().trim().min(1).max(512),
   key: z
@@ -79,7 +79,6 @@ export async function query(
   g: Generation | undefined,
   signal: AbortSignal,
 ): Promise<LlmResult> {
-  const { address, host, url, path } = await endpoint(s);
   if (g && !s.model) throw Error("Seleziona un modello.");
   if (g && /(?:-|:)cloud$/i.test(s.model))
     throw Error("Scegli un modello locale.");
@@ -107,6 +106,63 @@ export async function query(
         ],
       })
     : undefined;
+  const data = await api(s, g ? "/chat/completions" : "/models", body, signal);
+  try {
+    if (!g) {
+      const list = z
+        .array(z.object({ id: z.string().min(1).max(512) }))
+        .parse(data.data);
+      return { models: [...new Set(list.map((m) => m.id))] };
+    } else {
+      const choice = data.choices?.[0];
+      const content = choice?.message?.content;
+      if (typeof content !== "string" || !content.trim()) throw Error();
+      const text = content
+        .replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, "")
+        .replace(/\r\n?/g, "\n");
+      if (!text.trim()) throw Error();
+      return { text, truncated: choice.finish_reason === "length" };
+    }
+  } catch {
+    throw Error("Risposta vuota o incompatibile con le API OpenAI.");
+  }
+}
+
+export async function embed(s: Settings, input: string[], signal: AbortSignal) {
+  if (!s.model || /(?:-|:)cloud$/i.test(s.model))
+    throw Error("Scegli un modello di embedding locale.");
+  const data = await api(
+    s,
+    "/embeddings",
+    JSON.stringify({ model: s.model, input, encoding_format: "float" }),
+    signal,
+  );
+  const result = z
+    .array(
+      z.object({
+        index: z.number().int(),
+        embedding: z.array(z.number().finite()).min(1).max(32768),
+      }),
+    )
+    .length(input.length)
+    .safeParse(data.data);
+  if (!result.success)
+    throw Error("Risposta embeddings non valida. Verifica il modello scelto.");
+  return result.data
+    .sort((a, b) => a.index - b.index)
+    .map((row, i) => {
+      if (row.index !== i) throw Error("Indici embeddings non validi.");
+      return row.embedding;
+    });
+}
+
+async function api(
+  s: Settings,
+  route: string,
+  body: string | undefined,
+  signal: AbortSignal,
+): Promise<Record<string, any>> {
+  const { address, host, url, path } = await endpoint(s);
   const secure = url.protocol === "https:";
   // Connect to the checked IP, retaining the original HTTP Host and TLS name.
   return new Promise((resolve, reject) => {
@@ -116,8 +172,8 @@ export async function query(
         port: url.port || undefined,
         agent: false,
         ...(secure && !isIP(host) ? { servername: host } : {}),
-        method: g ? "POST" : "GET",
-        path: path + (g ? "/chat/completions" : "/models"),
+        method: body ? "POST" : "GET",
+        path: path + route,
         signal,
         headers: {
           Host: url.host,
@@ -163,22 +219,7 @@ export async function query(
         res.on("error", () => reject(Error("Risposta interrotta.")));
         res.on("end", () => {
           try {
-            const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-            if (!g) {
-              const list = z
-                .array(z.object({ id: z.string().min(1).max(512) }))
-                .parse(data.data);
-              resolve({ models: [...new Set(list.map((m) => m.id))] });
-            } else {
-              const choice = data.choices?.[0];
-              const content = choice?.message?.content;
-              if (typeof content !== "string" || !content.trim()) throw Error();
-              const text = content
-                .replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, "")
-                .replace(/\r\n?/g, "\n");
-              if (!text.trim()) throw Error();
-              resolve({ text, truncated: choice.finish_reason === "length" });
-            }
+            resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
           } catch {
             reject(Error("Risposta vuota o incompatibile con le API OpenAI."));
           }

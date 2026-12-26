@@ -1,3 +1,4 @@
+import { X, ArrowUpFromLine } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import type { DocumentTab } from "./editor";
 import type { Entry, Publication } from "../desktop/links";
@@ -169,6 +170,7 @@ export function Panel({
         <div className="bar">
           <h2>{panel}</h2>
           <button autoFocus disabled={busy} onClick={close}>
+            <X />
             Chiudi
           </button>
         </div>
@@ -390,6 +392,7 @@ export function Panel({
                 disabled={!ids.length}
                 onClick={() => run(() => publish(o, ids, files, tabs))}
               >
+                <ArrowUpFromLine />
                 Crea documento
               </button>
             </>

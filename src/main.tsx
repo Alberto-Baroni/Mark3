@@ -1,3 +1,45 @@
+import { Help } from "./help";
+import { Vectors, type Conversation } from "./vectors";
+import type { Hit } from "../desktop/vectors";
+import {
+  CircleHelp,
+  Database,
+  FolderOpen,
+  FileText,
+  FilePlus2,
+  Save,
+  SaveAll,
+  ArrowUpFromLine,
+  BookOpen,
+  PenLine,
+  Columns2,
+  ScanEye,
+  Focus,
+  Keyboard,
+  Image,
+  Workflow,
+  Sparkles,
+  SpellCheck,
+  Search,
+  RefreshCw,
+  Waypoints,
+  Sun,
+  Moon,
+  Network,
+  FolderTree,
+  GitBranch,
+  SquarePen,
+  ListFilter,
+  X,
+  History,
+  ListOrdered,
+  CornerDownRight,
+  FileCheck2,
+  Lightbulb,
+  ChevronRight,
+  FolderClosed,
+  Link2,
+} from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { McpPanel, execute } from "./mcp";
@@ -50,7 +92,11 @@ function Tree({
     <>
       {[...dirs].map(([dir, items]) => (
         <details key={dir} open={items.includes(active) || undefined}>
-          <summary>{dir}</summary>
+          <summary>
+            <ChevronRight />
+            <FolderClosed />
+            {dir}
+          </summary>
           <Tree
             files={items}
             active={active}
@@ -63,10 +109,11 @@ function Tree({
         <button
           key={id}
           title={id}
-          className={id === active ? "selected" : ""}
+          className={id === active ? "file-item selected" : "file-item"}
           onClick={() => open(id)}
         >
-          {id.slice(prefix.length)}
+          <FileText />
+          <span>{id.slice(prefix.length)}</span>
         </button>
       ))}
     </>
@@ -75,12 +122,33 @@ function Tree({
 
 function App() {
   const [lib, setLib] = useState<Library>();
+  const [turns, setTurns] = useState<Conversation>([]);
   const [entries, index] = useState<Entry[]>([]);
   const [mcp, setMcp] = useState<McpStatus>();
   const [fix, setFix] = useState<Fix>();
   function ai(f?: Fix) {
     setFix(f);
     panelSet("AI");
+  }
+  const [help, setHelp] = useState<string>();
+  const beforeHelp = useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (help === undefined && beforeHelp.current) {
+      const target = beforeHelp.current;
+      beforeHelp.current = null;
+      if (tab && target === tab.view.contentDOM) tab.view.focus();
+      else target.focus({ preventScroll: true });
+    }
+  }, [help]);
+  function openHelp() {
+    if (lock.current) return;
+    beforeHelp.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setHelp(
+      panel || tool || (document.querySelector(".mark-search") ? "search" : ""),
+    );
   }
   const [panel, panelSet] = useState("");
   const [focus, setFocus] = useState(false),
@@ -261,6 +329,7 @@ function App() {
       const next = await window.mark3.choose(single);
       if (!next || !(await release(tabs))) return;
       await window.mark3.activate();
+      setTurns([]);
       setMcp(undefined);
       index([]);
       setLib(next);
@@ -395,6 +464,30 @@ function App() {
         }),
     );
     function shortcut(e: KeyboardEvent) {
+      if (e.key === "F1" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) {
+          if (help !== undefined) setHelp(undefined);
+          else openHelp();
+        }
+        return;
+      }
+      if (help !== undefined) {
+        if (
+          e.key === "Escape" ||
+          ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f")
+        ) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (e.key === "Escape") setHelp(undefined);
+          else
+            document
+              .querySelector<HTMLInputElement>("dialog.help input")
+              ?.select();
+        }
+        return;
+      }
       if (e.key === "Escape" && e.shiftKey) {
         theme("");
         return;
@@ -524,13 +617,58 @@ function App() {
     panelSet("");
     void run(() => show(id));
   }
+  function openPassage(hit: Hit) {
+    panelSet("");
+    void run(async () => {
+      if (!lib?.files.includes(hit.id))
+        throw Error("Documento non disponibile. Aggiorna il repository.");
+      let doc = tabs.find((t) => t.id === hit.id);
+      if (!doc) {
+        const key = crypto.randomUUID();
+        const text = await window.mark3.read(hit.id, key);
+        doc = new DocumentTab(
+          key,
+          hit.id.split("/").pop()!,
+          text,
+          hit.id,
+          refresh,
+          setError,
+        );
+        add(doc);
+      } else setTab(doc);
+      doc.mode = "edit";
+      refresh();
+      if (doc.text.slice(hit.start, hit.end) !== hit.text)
+        throw Error(
+          "Il documento è cambiato. Salva e aggiorna gli embedding prima di cercare di nuovo.",
+        );
+      doc.view.dispatch({
+        selection: { anchor: hit.start, head: hit.end },
+        scrollIntoView: true,
+      });
+      requestAnimationFrame(() => doc.view.focus());
+    });
+  }
   const visible =
     lib?.files.filter((f) => f.toLowerCase().includes(filter.toLowerCase())) ??
     [];
   return (
     <div inert={busy} className={dark ? "app dark" : "app"}>
       <style>{css}</style>
-      {panel === "AI" && tab ? (
+      {help !== undefined && (
+        <Help context={help} close={() => setHelp(undefined)} />
+      )}
+
+      {panel === "Vettori" && lib ? (
+        <Vectors
+          active={active}
+          library={lib.name}
+          turns={turns}
+          setTurns={setTurns}
+          close={() => panelSet("")}
+          open={openPassage}
+        />
+      ) : panel === "AI" && tab ? (
         <AI tab={tab} fix={fix} close={() => panelSet("")} />
       ) : panel === "MCP" ? (
         <McpPanel
@@ -558,13 +696,40 @@ function App() {
         )
       )}
       <header inert={!!panel}>
-        <strong>Mark3</strong>
-        <button className="primary" onClick={() => choose(false)}>
-          Apri repository
+        <strong>
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="var(--accent)" />
+            <path
+              d="M7 23V9l6 8 6-8v14M25 10v12m-3-3 3 3 3-3"
+              stroke="white"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.3"
+            />
+          </svg>
+          Mark3
+        </strong>
+        <button
+          className="primary"
+          onClick={() => choose(false)}
+          aria-label="Apri repository"
+          title="Apri repository · Ctrl+Maiusc+O"
+        >
+          <FolderOpen />
+          <span>Apri repository</span>
         </button>
-        <button onClick={() => choose(true)}>Apri file</button>
-        <button onClick={create} title="Ctrl+N">
-          Nuovo
+        <button
+          onClick={() => choose(true)}
+          aria-label="Apri file"
+          title="Apri file · Ctrl+O"
+        >
+          <FileText />
+          <span>Apri file</span>
+        </button>
+        <button onClick={create} aria-label="Nuovo" title="Nuovo · Ctrl+N">
+          <FilePlus2 />
+          <span>Nuovo</span>
         </button>
         <button
           disabled={!tab}
@@ -574,9 +739,12 @@ function App() {
               await save(tab);
             })
           }
-          title="Ctrl+S"
+
+          aria-label="Salva"
+          title="Salva · Ctrl+S"
         >
-          Salva
+          <Save />
+          <span>Salva</span>
         </button>
         <button
           disabled={!tab}
@@ -586,9 +754,12 @@ function App() {
               await save(tab, true);
             })
           }
-          title="Ctrl+Maiusc+S"
+
+          aria-label="Salva con nome"
+          title="Salva con nome · Ctrl+Maiusc+S"
         >
-          Salva con nome
+          <SaveAll />
+          <span>Salva con nome</span>
         </button>
         <span className="grow" />
         <button
@@ -596,19 +767,48 @@ function App() {
           className={mcp ? "selected" : ""}
           onClick={() => panelSet("MCP")}
         >
-          {mcp ? (mcp.write ? "MCP · Scrittura" : "MCP · Lettura") : "MCP"}
+          <Waypoints />{" "}
+          <span>
+            {mcp ? (mcp.write ? "MCP · Scrittura" : "MCP · Lettura") : "MCP"}
+          </span>
         </button>
-        <button onClick={() => panelSet("Esporta")} disabled={!tab && !lib}>
-          Esporta
+        <button
+          onClick={() => panelSet("Esporta")}
+          disabled={!tab && !lib}
+          aria-label="Esporta"
+          title="Esporta"
+        >
+          <ArrowUpFromLine />
+          <span>Esporta</span>
         </button>
-        <button onClick={() => setDark(!dark)}>
-          {dark ? "Tema chiaro" : "Tema scuro"}
+        <button
+          className="help-trigger"
+          title="Guida e scorciatoie · F1"
+          aria-label="Guida"
+          aria-keyshortcuts="F1"
+          onClick={openHelp}
+        >
+          <CircleHelp />
+          <span>Guida</span>
+        </button>
+        <button
+          title={dark ? "Tema chiaro" : "Tema scuro"}
+          onClick={() => setDark(!dark)}
+        >
+          {dark ? <Sun /> : <Moon />}
+          <span>{dark ? "Tema chiaro" : "Tema scuro"}</span>
         </button>
       </header>
       <aside inert={!!panel}>
         <div className="menu">
-          {["Grafo", "Organizza", "Git", "Scrittura"].map((label) => (
+          {Object.entries({
+            Grafo: Network,
+            Organizza: FolderTree,
+            Git: GitBranch,
+            Scrittura: SquarePen,
+          }).map(([label, Icon]) => (
             <button key={label} onClick={() => panelSet(label)}>
+              <Icon />
               {label}
             </button>
           ))}
@@ -616,15 +816,32 @@ function App() {
         <label>Repository</label>
         {lib && (
           <>
-            <b>{lib.name}</b>
-            <button onClick={() => window.mark3.refresh()}>
-              Aggiorna indice
+            <div className="repo-name">
+              <b title={lib.name}>{lib.name}</b>
+              <button
+                onClick={() => window.mark3.refresh()}
+                aria-label="Aggiorna indice"
+                title="Aggiorna indice"
+              >
+                <RefreshCw />
+                <span>Aggiorna indice</span>
+              </button>
+            </div>
+            <div className="field-icon">
+              <Search />
+              <input
+                placeholder="Cerca testo, tag:, path:…"
+                value={query}
+                onChange={(e) => querySet(e.target.value)}
+              />
+            </div>
+            <button
+              className="vector-trigger"
+              onClick={() => panelSet("Vettori")}
+            >
+              <Database />
+              Ricerca vettoriale
             </button>
-            <input
-              placeholder="Cerca testo, tag:, path:…"
-              value={query}
-              onChange={(e) => querySet(e.target.value)}
-            />
             {query && (
               <div className="hits">
                 {hits.length} risultati
@@ -635,11 +852,14 @@ function App() {
                 ))}
               </div>
             )}
-            <input
-              placeholder="Filtra percorsi…"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
+            <div className="field-icon">
+              <ListFilter />
+              <input
+                placeholder="Filtra percorsi…"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </div>
             <Tree
               files={visible}
               active={active}
@@ -656,6 +876,7 @@ function App() {
             {tabs.map((doc) => (
               <div key={doc.key} className={tab === doc ? "selected" : ""}>
                 <button title={doc.id ?? doc.name} onClick={() => setTab(doc)}>
+                  <FileText />
                   {doc.dirty ? "● " : ""}
                   {doc.name}
                 </button>
@@ -663,7 +884,7 @@ function App() {
                   aria-label={"Chiudi " + (doc.id ?? doc.name)}
                   onClick={() => close(doc)}
                 >
-                  ×
+                  <X />
                 </button>
               </div>
             ))}
@@ -671,50 +892,70 @@ function App() {
         )}
         {tab && (
           <div className="tools">
-            <button
-              aria-pressed={mode === "read"}
-              onClick={() => switchMode("read")}
-            >
-              Lettura
-            </button>
-            <button
-              aria-pressed={mode === "edit"}
-              onClick={() => switchMode("edit")}
-            >
-              Modifica
-            </button>
-            <button
-              aria-pressed={mode === "split"}
-              onClick={() => switchMode("split")}
-            >
-              Affianca
-            </button>
-            <span className="grow" />
-            <button
-              aria-pressed={mode === "live"}
-              onClick={() => switchMode("live")}
-            >
-              Live
-            </button>
+            <div className="modes" role="group" aria-label="Visualizzazione">
+              <button
+                aria-pressed={mode === "read"}
+                onClick={() => switchMode("read")}
+                aria-label="Lettura"
+                title="Lettura · Ctrl+E"
+              >
+                <BookOpen />
+                <span>Lettura</span>
+              </button>
+              <button
+                aria-pressed={mode === "edit"}
+                onClick={() => switchMode("edit")}
+                aria-label="Modifica"
+                title="Modifica · Ctrl+E"
+              >
+                <PenLine />
+                <span>Modifica</span>
+              </button>
+              <button
+                aria-pressed={mode === "split"}
+                onClick={() => switchMode("split")}
+                aria-label="Affianca"
+                title="Affianca · Ctrl+P"
+              >
+                <Columns2 />
+                <span>Affianca</span>
+              </button>
+              <button
+                aria-pressed={mode === "live"}
+                onClick={() => switchMode("live")}
+                aria-label="Live"
+                title="Live"
+              >
+                <ScanEye />
+                <span>Live</span>
+              </button>
+            </div>
             <button
               aria-pressed={focus}
               onClick={() => {
                 setFocus(!focus);
                 if (mode === "read") switchMode("live");
               }}
+              aria-label="Focus"
+              title="Focus"
             >
-              Focus
+              <Focus />
+              <span>Focus</span>
             </button>
             <button
               aria-pressed={typewriter}
-              title="Macchina da scrivere"
+
               onClick={() => {
                 setTypewriter(!typewriter);
                 if (mode === "read") switchMode("edit");
               }}
+              aria-label="Macchina da scrivere"
+              title="Macchina da scrivere"
             >
-              Macchina da scrivere
+              <Keyboard />
+              <span>Macchina da scrivere</span>
             </button>
+            <span className="tool-rule" />
             <button
               onClick={() =>
                 tab &&
@@ -726,20 +967,45 @@ function App() {
                   }
                 })
               }
+              aria-label="Immagine"
+              title="Immagine"
             >
-              Immagine
+              <Image />
+              <span>Immagine</span>
             </button>
-            <button onClick={() => panelSet("Mermaid")}>Mermaid</button>
-            <button onClick={() => ai()}>Assistente IA</button>
             <button
-              title="F7"
+              onClick={() => panelSet("Mermaid")}
+              aria-label="Mermaid"
+              title="Mermaid"
+            >
+              <Workflow />
+              <span>Mermaid</span>
+            </button>
+            <button
+              className="ask-ai"
+              onClick={() => ai()}
+              aria-label="Assistente IA"
+              title="Assistente IA"
+            >
+              <Sparkles />
+              <span>Assistente IA</span>
+            </button>
+            <button
               aria-pressed={tool === "proof"}
               onClick={() => (tool === "proof" ? setTool("") : proof())}
+              aria-label="Correttore"
+              title="Correttore · F7"
             >
-              Correttore
+              <SpellCheck />
+              <span>Correttore</span>
             </button>
-            <button onClick={search} title="Ctrl+F">
-              Cerca e sostituisci
+            <button
+              onClick={search}
+              aria-label="Cerca e sostituisci"
+              title="Cerca e sostituisci · Ctrl+F"
+            >
+              <Search />
+              <span>Cerca e sostituisci</span>
             </button>
           </div>
         )}
@@ -785,7 +1051,8 @@ function App() {
               <article ref={article} onClick={follow} key={active} />
             ) : (
               <div className="welcome">
-                <label>Mark3 / 1.5.0</label>
+                <FolderOpen className="welcome-icon" />
+                <label>Mark3 / 1.6.0</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>
@@ -795,6 +1062,7 @@ function App() {
                     : "Apri una cartella per leggere i documenti e seguire i collegamenti tra file."}
                 </p>
                 <button className="primary" onClick={() => choose(false)}>
+                  <FolderOpen />
                   Apri repository
                 </button>
               </div>
@@ -806,10 +1074,11 @@ function App() {
       <aside inert={!!panel}>
         {tab && (
           <button
-            className="selected"
+            className="history-action"
             onClick={() => panelSet("Storico file")}
             title="Git · Cronologia, blame e confronto"
           >
+            <History />
             Storico file
           </button>
         )}
@@ -821,9 +1090,11 @@ function App() {
               aria-pressed={numbers && mode !== "read"}
               onClick={() => assist("numbers")}
             >
+              <ListOrdered />
               Numeri di riga
             </button>
             <button onClick={() => assist("goto")} title="Ctrl+G">
+              <CornerDownRight />
               Vai alla riga…
             </button>
             <button
@@ -832,9 +1103,11 @@ function App() {
               onClick={() => assist("check")}
               title="Ctrl+Maiusc+M"
             >
+              <FileCheck2 />
               Verifica Markdown
             </button>
             <button onClick={() => assist("suggest")} title="Ctrl+Spazio">
+              <Lightbulb />
               Suggerimenti
             </button>
           </div>
@@ -846,13 +1119,15 @@ function App() {
             <label>In uscita</label>
             {entry.links.map((id) => (
               <button key={id} onClick={() => navigate(id)}>
-                {id}
+                <Link2 />
+                <span>{id}</span>
               </button>
             ))}
             <label>In entrata</label>
             {incoming.map((e) => (
               <button key={e.id} onClick={() => navigate(e.id)}>
-                {e.id}
+                <Link2 />
+                <span>{e.id}</span>
               </button>
             ))}
             {!!entry.broken.length && (

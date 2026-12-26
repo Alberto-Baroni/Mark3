@@ -1,6 +1,6 @@
 {
   "name": "mark3",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "",
   "main": "build/main.js",
   "scripts": {
@@ -15,7 +15,10 @@
     "test:mcp": "npm run build && node tests/mcp.cjs",
     "test:resize": "npm run build && node tests/resize.cjs",
     "test:proof": "npm run build && node tests/proof.cjs",
-    "test:assistance": "npm run build && node tests/assistance.cjs"
+    "test:assistance": "npm run build && node tests/assistance.cjs",
+    "test:controls": "npm run build && node tests/controls.cjs",
+    "test:help": "npm run build && node tests/help.cjs",
+    "test:vectors": "npm run build && node tests/vectors.cjs"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "^6.5.3",
@@ -32,6 +35,7 @@
     "dictionary-es": "^4.0.0",
     "dictionary-fr": "^3.0.0",
     "dictionary-it": "^2.0.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
