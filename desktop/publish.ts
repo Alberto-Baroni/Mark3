@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { join, dirname, extname, basename } from "node:path";
-import { Publication } from "./links";
+import { Publication, publicationFormats, usesPandoc } from "./links";
 import { randomUUID } from "node:crypto";
 export type Page = { html: string; name: string; search?: string };
 const exec = promisify(execFile);
@@ -41,18 +41,23 @@ export function pandoc() {
   );
   return existsSync(local) ? local : "pandoc";
 }
+export function ebookConvert() {
+  for (const root of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"]]) {
+    if (!root) continue;
+    const file = join(root, "Calibre2", "ebook-convert.exe");
+    if (existsSync(file)) return file;
+  }
+  return "ebook-convert";
+}
 export async function publish(
   win: BrowserWindow,
   o: Publication,
   pages: Page[],
 ) {
   const format = o.format;
-  if (
-    !["pdf", "html", "docx", "tex", "epub", "md", "site"].includes(format) ||
-    !pages.length
-  )
+  if (!publicationFormats.includes(format) || !pages.length)
     throw Error("Formato o selezione non valida");
-  const convert = ["docx", "tex", "epub"].includes(format);
+  const convert = usesPandoc(format);
   if (convert)
     await exec(pandoc(), ["--version"], { windowsHide: true }).catch(() => {
       throw Error(
@@ -155,6 +160,7 @@ export async function publish(
         }
       } else {
         const out = join(tmp, "converted." + ext);
+        const intermediate = format === "mobi" ? join(tmp, "manual.epub") : out;
         const args = [
           input,
           "--from=html+tex_math_dollars",
@@ -162,10 +168,10 @@ export async function publish(
           "--metadata",
           "lang=it",
           "-o",
-          out,
+          intermediate,
           ...template,
         ];
-        if (o.cover || format === "epub")
+        if (o.cover || format === "epub" || format === "mobi")
           args.push("--metadata", "title=" + o.title);
         if (o.toc) args.push("--toc");
         if (format === "tex") args.push("--extract-media=risorse");
@@ -174,6 +180,21 @@ export async function publish(
           windowsHide: true,
           timeout: 120000,
         });
+        if (format === "mobi") {
+          const options = o.toc ? ["--toc-title", "Indice"] : ["--no-inline-toc"];
+          try {
+            await exec(ebookConvert(), [intermediate, out, ...options], {
+              cwd: tmp,
+              windowsHide: true,
+              timeout: 120000,
+              maxBuffer: 8 * 1024 * 1024,
+            });
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT")
+              throw Error("Installa Calibre o aggiungi ebook-convert al PATH per esportare in MOBI.");
+            throw error;
+          }
+        }
         if (format === "tex" && existsSync(join(tmp, "risorse"))) {
           const folder = await fs.mkdtemp(join(dirname(dest), "media-"));
           await fs.cp(join(tmp, "risorse"), folder, { recursive: true });

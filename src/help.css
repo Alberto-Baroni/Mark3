@@ -35,6 +35,51 @@
   margin: 0;
   font-size: 21px;
 }
+.help-top .updates-toggle {
+  margin-left: auto;
+  margin-right: 12px;
+  color: var(--brand);
+  background: var(--tint);
+}
+.help-trigger.update-available { position: relative; }
+.help-trigger.update-available::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  background: #10a477;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.updates {
+  overflow: auto;
+  padding: 18px max(24px, 9%) 30px;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.updates h3 { font-size: 24px; margin: 0; }
+.updates p { color: var(--muted); margin: 4px 0 14px; white-space: pre-line; }
+.updates fieldset {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 12px 18px 16px;
+  min-width: 0;
+}
+.updates legend { font-weight: 600; }
+.updates > div:last-child, .updates fieldset div, .updates label, .updates button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.updates fieldset div { margin-bottom: 12px; }
+.updates button { border: 1px solid var(--line); padding: 9px 14px; }
+.updates button[aria-pressed=true] { border-color: var(--brand); color: var(--brand); background: var(--tint); }
+.updates input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+.updates [role=status] { margin: 18px 0; }
+.updates progress { width: 80%; accent-color: var(--brand); }
 .help-top button {
   display: grid;
   place-items: center;

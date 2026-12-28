@@ -3,6 +3,7 @@ import { realpath } from "node:fs/promises";
 import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
 import { scan, read, Library } from "./repository";
 import { Recents } from "./recents";
+import { setupUpdates } from "./updateService";
 import { setupLlm } from "./llm";
 import { setupVectors } from "./vectorService";
 import { setupMcp } from "./mcp";
@@ -12,7 +13,7 @@ import { Drafts, normalize, encode, inspect, replace } from "./storage";
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     const win = new BrowserWindow({
       width: 1320,
@@ -204,6 +205,7 @@ else
       await drafts.update(key);
       open.delete(key);
     });
+    await setupUpdates(win);
     return win.loadFile(join(__dirname, "renderer/index.html"));
   });
 app.on("window-all-closed", () => app.quit());

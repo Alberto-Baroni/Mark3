@@ -6,6 +6,13 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  updates: (action: import("./updateService").UpdateAction): Promise<import("./updateService").UpdateState> =>
+    ipcRenderer.invoke("updates", action),
+  updateListener: (cb: (state: import("./updateService").UpdateState) => void) => {
+    const receive = (_: unknown, state: import("./updateService").UpdateState) => cb(state);
+    ipcRenderer.on("update-state", receive);
+    return () => { ipcRenderer.off("update-state", receive); };
+  },
   maintenance: (request: import("./vectorService").MaintenanceRequest):
     Promise<import("./maintenance").Report> => ipcRenderer.invoke("maintenance", request),
   vectors: (

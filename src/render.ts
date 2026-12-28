@@ -18,7 +18,14 @@ const md = new MarkdownIt({ html: false })
         "</span>",
     },
   });
-export function markup(text: string) {
+md.core.ruler.push("source-lines", ({ tokens, env }) => {
+  if (typeof env.lineOffset !== "number") return;
+  for (const token of tokens) {
+    if (token.map && token.nesting === 1 && !token.hidden)
+      token.attrSet("data-source-line", String(token.map[0] + env.lineOffset + 1));
+  }
+});
+export function markup(text: string, sourceLines = false) {
   if (
     /^---\r?\n(?:(?!^---[ \t]*\r?$)[^\n]*\n)*---\s*$/m.test(text) &&
     text
@@ -29,9 +36,11 @@ export function markup(text: string) {
   )
     return "<small>Metadati YAML · clic per modificare</small>";
   const root = document.createElement("div");
+  const yaml = text.match(/^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/)?.[0] ?? "";
   root.innerHTML = clean.sanitize(
     md.render(
-      wikiMarkdown(text.replace(/^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/, "")),
+      wikiMarkdown(text.slice(yaml.length)),
+      sourceLines ? { lineOffset: yaml.split("\n").length - 1 } : {},
     ),
   );
   const used = new Set<string>();
@@ -47,6 +56,7 @@ export function markup(text: string) {
     if (p.textContent === "[TOC]") {
       if (!root.querySelector("h1,h2,h3,h4,h5,h6")) continue;
       const nav = document.createElement("nav");
+      if (p.dataset.sourceLine) nav.dataset.sourceLine = p.dataset.sourceLine;
       for (const h of root.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
         const b = document.createElement("button");
         b.textContent = h.textContent;

@@ -60,7 +60,7 @@ async function pack() {
         notices += fs.readFileSync(path.join(name, file), "utf8") + "\n";
   }
   fs.writeFileSync(dir + "/NOTICES.txt", notices);
-  await build({
+  const artifacts = await build({
     targets: Platform.WINDOWS.createTarget(
       process.argv.includes("--dir") ? ["dir"] : ["nsis", "zip"],
     ),
@@ -76,6 +76,7 @@ async function pack() {
       compression: "normal",
       win: { signAndEditExecutable: false },
       nsis: {
+        artifactName: "Mark3-Setup-${version}.exe",
         oneClick: false,
         perMachine: false,
         allowToChangeInstallationDirectory: true,
@@ -91,6 +92,27 @@ async function pack() {
       ],
     },
   });
+  const setup = artifacts.find(file => file.endsWith(".exe"));
+  if (setup) {
+    require("./sign-release.cjs")(setup, meta.version);
+    // NSIS only preserves existing shortcuts with --updated when the
+    // installation directory is selectable during a fresh install.
+    fs.writeFileSync(
+      path.join(path.dirname(setup), `Aggiorna Mark3 ${meta.version}.cmd`),
+      [
+        "@echo off",
+        'tasklist /FI "IMAGENAME eq Mark3.exe" /NH | find /I "Mark3.exe" >nul',
+        "if not errorlevel 1 (",
+        "  echo Salva i documenti, chiudi Mark3 e riprova.",
+        "  pause",
+        "  exit /b 1",
+        ")",
+        `start "" /wait "%~dp0${path.basename(setup)}" --updated`,
+        "exit /b %errorlevel%",
+        "",
+      ].join("\r\n"),
+    );
+  }
 }
 pack().catch((e) => {
   console.error(e);

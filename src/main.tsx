@@ -60,6 +60,7 @@ import { GoTo, MarkdownCheck, Position } from "./assistance";
 import { startCompletion } from "@codemirror/autocomplete";
 
 import { DocumentTab } from "./editor";
+import { syncScroll } from "./syncScroll";
 import type { Api } from "../desktop/preload";
 declare global {
   interface Window {
@@ -132,6 +133,28 @@ function App() {
     panelSet("AI");
   }
   const [help, setHelp] = useState<string>();
+  const [updates, setUpdates] = useState<import("../desktop/updateService").UpdateState>();
+  useEffect(() => {
+    const off = window.mark3.updateListener(setUpdates);
+    void window.mark3.updates("status").then(setUpdates);
+    return off;
+  }, []);
+  function installUpdate() {
+    if (panel) {
+      window.alert("Chiudi il pannello aperto prima di installare l’aggiornamento.");
+      return;
+    }
+    if (!window.confirm("Salvare i documenti modificati, installare l’aggiornamento e riavviare Mark3?")) return;
+    void run(async () => {
+      try {
+        for (const doc of tabs) if (doc.dirty && !(await save(doc))) return;
+        if (tabs.some(doc => doc.dirty)) return;
+        await window.mark3.updates("install");
+      } catch (e) {
+        window.alert(String(e));
+      }
+    });
+  }
   const beforeHelp = useRef<HTMLElement | null>(null);
   React.useLayoutEffect(() => {
     if (help === undefined && beforeHelp.current) {
@@ -211,6 +234,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [tab, tab?.text]);
   const mode = tab?.mode;
+  const [linked, setLinked] = useState(() => localStorage.getItem("syncScroll") === "on");
   const reading = useReading();
   const [numbers, setNumbers] = useState(
     () => localStorage.getItem("lineNumbers") !== "off",
@@ -585,7 +609,7 @@ function App() {
       setOutline([]);
       return;
     }
-    el.innerHTML = markup(body);
+    el.innerHTML = markup(body, true);
     setOutline(
       Array.from(el.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6")),
     );
@@ -593,6 +617,10 @@ function App() {
     if (anchor.current) jump(anchor.current);
     anchor.current = "";
   }, [tab, body, active]);
+  useEffect(() => {
+    if (linked && mode === "split" && tab && article.current)
+      return syncScroll(tab.view, article.current);
+  }, [linked, mode, tab, body, active]);
   function editSourceFormula(e: React.MouseEvent) {
     if (!tab || mode !== "edit" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const view = tab.view;
@@ -721,7 +749,7 @@ function App() {
     <div inert={busy} className={dark ? "app dark" : "app"}>
       <style>{css}</style>
       {help !== undefined && (
-        <Help context={help} close={() => setHelp(undefined)} />
+        <Help context={help} updates={updates} install={installUpdate} close={() => setHelp(undefined)} />
       )}
 
       {panel === "Vettori" && lib ? (
@@ -882,8 +910,8 @@ function App() {
           <Settings />
         </button>
         <button
-          className="help-trigger"
-          title="Guida e scorciatoie · F1"
+          className={updates?.release ? "help-trigger update-available" : "help-trigger"}
+          title={updates?.release ? "Aggiornamento disponibile · " + updates.release.version : "Guida e scorciatoie · F1"}
           aria-label="Guida"
           aria-keyshortcuts="F1"
           onClick={openHelp}
@@ -1062,6 +1090,20 @@ function App() {
                 <span>Live</span>
               </button>
             </div>
+            {mode === "split" && (
+              <button
+                aria-label="Sincronizza scorrimento"
+                aria-pressed={linked}
+                title={linked ? "Scorri separatamente" : "Sincronizza scorrimento"}
+                onClick={() => {
+                  localStorage.setItem("syncScroll", linked ? "off" : "on");
+                  setLinked(!linked);
+                }}
+              >
+                <Link2 />
+                <span>Sincronizza</span>
+              </button>
+            )}
             <span className="tool-rule" />
             <button
               onClick={() =>
@@ -1170,7 +1212,7 @@ function App() {
             ) : (
               <div className="welcome">
                 <FolderOpen className="welcome-icon" />
-                <label>Mark3 / 1.7.0</label>
+                <label>Mark3 / {updates?.current}</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>

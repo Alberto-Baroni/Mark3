@@ -51,4 +51,6 @@ desktop/links.ts riconosce i collegamenti in linea e WikiLink. Per lo spostament
 
 src/export.ts raccoglie i capitoli, assegna prefissi alle ancore e risolve le immagini dalla cartella di ciascun sorgente. desktop/publish.ts usa Chromium per PDF e Pandoc via execFile per DOCX, EPUB 3 e LaTeX. HTML e sito usano risorse incorporate. LaTeX conserva immagini in una cartella separata.
 
+Per MOBI, Mark3 rende le formule come immagini PNG e genera un EPUB temporaneo con Pandoc. Il comando locale `ebook-convert` di Calibre lo converte in MOBI. Mark3 copia il risultato nella destinazione scelta e rimuove i file temporanei.
+
 tools/package.cjs prepara il processo principale con esbuild, copia il preload e il renderer, raccoglie avvisi di licenza e costruisce ASAR, installer NSIS e ZIP con electron-builder. Pandoc e campioni sono risorse esterne all'ASAR. Gli avvisi sono in resources/NOTICES.txt e resources/tools/pandoc-3.15. Prima di redistribuire pubblicamente verificare gli obblighi sulle licenze e la disponibilità dei sorgenti corrispondenti.

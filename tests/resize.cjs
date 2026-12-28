@@ -8,7 +8,8 @@ async function test() {
   await fs.mkdir(sample);
   const original =
     "---\nlang: it-IT\n---\nUna casaa.\n\n`casaa` $casaa$ [[casaa]] https://casaa.it\n\n~~~js\ncasaa\n~~~";
-  await fs.writeFile(path.join(sample, "README.md"), original);
+  await fs.writeFile(path.join(sample, "README.md"), original +
+    Array.from({ length: 60 }, (_, i) => "\n\n## Voce " + i + "\n\nTesto.").join(""));
   await fs.writeFile(path.join(sample, "Servizi.md"), "# API");
   const profile = "--user-data-dir=" + path.join(dir, "profile");
   const app = await _electron.launch(
@@ -87,7 +88,23 @@ async function test() {
     await move("repository", 50, 0);
     await move("outline", 40, 0);
     await click("Affianca");
+    const source = page.locator(".source .cm-scroller");
+    const preview = page.locator(".workspace > section");
+    await click("Sincronizza scorrimento");
+    await source.evaluate(el => el.scrollTop = 1000);
+    await page.waitForFunction(() => document.querySelector(".workspace > section").scrollTop > 500);
     await move("source", 55, 0);
+    await preview.evaluate(el => el.scrollTop = el.scrollHeight);
+    await page.waitForFunction(() => {
+      const el = document.querySelector(".source .cm-scroller");
+      return Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop) <= 1;
+    });
+    await click("Sincronizza scorrimento");
+    await preview.evaluate(el => new Promise(resolve => {
+      el.addEventListener("scroll", () => requestAnimationFrame(() => resolve()), { once: true });
+      el.scrollTop = 0;
+    }));
+    assert.ok(await source.evaluate(el => el.scrollTop > 500));
     await key("F7");
     await move("proof", 0, 35);
     await click("Verifica Markdown");

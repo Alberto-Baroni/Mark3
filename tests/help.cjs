@@ -44,6 +44,7 @@ async function test() {
         });
     };
     await page.getByRole("button", { name: "Guida", exact: true }).waitFor();
+    await page.locator(".app:not([inert])").waitFor();
     await key("F1");
     await find.waitFor();
     assert.ok(await find.evaluate((el) => el === document.activeElement));

@@ -111,7 +111,11 @@ async function test() {
     await page.getByText("Copertina", { exact: true }).click();
     await page.getByText("Indice", { exact: true }).click();
     await page.getByText("Numerazione", { exact: true }).click();
-    for (const format of ["html", "pdf", "docx", "tex", "epub", "md", "site"]) {
+    const formats = ["html", "pdf", "docx", "tex", "epub", "md", "site"];
+    const mobi = page.getByLabel("Formato").locator('option[value="mobi"]');
+    assert.equal(await mobi.count(), 1);
+    if (process.env.MARK3_TEST_MOBI) formats.push("mobi");
+    for (const format of formats) {
       const file = path.join(
         dir,
         format + "." + (format === "site" ? "html" : format),
@@ -127,7 +131,7 @@ async function test() {
       await page
         .locator("[role=status]")
         .getByText(file, { exact: true })
-        .waitFor({ timeout: 20000 });
+        .waitFor({ timeout: format === "mobi" ? 120000 : 20000 });
       const data = await fs.readFile(file);
       console.log(format, data.length);
       assert(data.length > 100);
@@ -140,6 +144,17 @@ async function test() {
       }
       if (format === "pdf")
         assert.equal(data.subarray(0, 4).toString(), "%PDF");
+      if (format === "mobi") {
+        assert.equal(data.subarray(60, 68).toString(), "BOOKMOBI");
+        const txt = path.join(dir, "mobi.txt");
+        const convert = require("../build/publish").ebookConvert();
+        require("node:child_process").execFileSync(convert, [file, txt], {
+          windowsHide: true,
+          timeout: 120000,
+        });
+        const text = await fs.readFile(txt, "utf8");
+        assert.match(text, /Il servizio riceve un messaggio[\s\S]*Misure/);
+      }
     }
     await click("Chiudi");
     await require("./check.cjs")(dir);

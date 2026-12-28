@@ -5,7 +5,7 @@ import { Maintenance } from "./maintenance";
 import { ModelSettings } from "./modelSettings";
 import { ProofSettings, type ProofPreferences } from "./proof";
 import type { DocumentTab } from "./editor";
-import type { Entry, Publication } from "../desktop/links";
+import { publicationFormats, type Entry, type Publication } from "../desktop/links";
 import { publish } from "./export";
 import { FileHistory } from "./history";
 
@@ -243,7 +243,7 @@ export function Panel({
                   value={o.format}
                   onChange={(e) => options({ ...o, format: e.target.value })}
                 >
-                  {["pdf", "html", "docx", "tex", "epub", "md", "site"].map(
+                  {publicationFormats.map(
                     (v) => (
                       <option key={v} value={v}>
                         {v === "site" ? "Sito offline" : v.toUpperCase()}
@@ -257,6 +257,9 @@ export function Panel({
                   onChange={(e) => options({ ...o, title: e.target.value })}
                 />
               </div>
+              {o.format === "mobi" && (
+                <p>Per esportare in MOBI serve Calibre (ebook-convert).</p>
+              )}
               {o.format !== "md" &&
                 (["cover", "toc", "numbers"] as const).map((k, i) => (
                   <label key={k}>

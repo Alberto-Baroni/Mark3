@@ -98,6 +98,11 @@ export type Entry = {
   meta: string;
   warning?: string;
 };
+export const publicationFormats = [
+  "pdf", "html", "docx", "tex", "epub", "mobi", "md", "site",
+];
+export const usesPandoc = (format: string) =>
+  ["docx", "tex", "epub", "mobi"].includes(format);
 export type Publication = {
   format: string;
   title: string;

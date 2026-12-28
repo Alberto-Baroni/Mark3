@@ -1,5 +1,5 @@
 import { markup, enrich, png, imageSource } from "./render";
-import { decode, slug, resolveId, refs, Publication } from "../desktop/links";
+import { decode, slug, resolveId, refs, Publication, usesPandoc } from "../desktop/links";
 import type { DocumentTab } from "./editor";
 export function destination(id: string, href: string, files: string[]) {
   const wiki = href.startsWith("#wiki:");
@@ -18,7 +18,7 @@ export async function publish(
 ) {
   const pages = [],
     warnings: string[] = [];
-  const office = ["docx", "epub", "tex"].includes(o.format);
+  const office = usesPandoc(o.format);
   for (const [i, id] of ids.entries()) {
     const doc = tabs.find((t) => (t.id ?? t.key) === id);
     const text = doc?.text ?? (await window.mark3.source(id));
@@ -99,6 +99,14 @@ export async function publish(
     if (o.numbers && heading) heading.prepend(i + 1 + ". ");
     if (office) {
       for (const el of root.querySelectorAll<HTMLElement>("[data-tex]")) {
+        const svg = el.querySelector("svg");
+        if (o.format === "mobi" && svg) {
+          const img = new Image();
+          img.alt = el.dataset.tex ?? "";
+          img.src = await png(new XMLSerializer().serializeToString(svg));
+          el.replaceWith(img);
+          continue;
+        }
         const delim = el.dataset.display === "true" ? "$$" : "$";
         el.replaceWith(delim + el.dataset.tex + delim);
       }
