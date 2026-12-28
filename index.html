@@ -4,12 +4,59 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src data:"
     />
     <title>Mark3</title>
+    <style>
+      #startup {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        background: #f6f7fa;
+        color: #243147;
+        font: 600 30px "Segoe UI", sans-serif;
+        pointer-events: none;
+      }
+      #startup small {
+        margin-top: -8px;
+        color: #576782;
+        font-size: 15px;
+        font-weight: 400;
+      }
+      #root:not(:empty) + #startup {
+        animation: dismiss 160ms ease-out 300ms forwards;
+      }
+      @keyframes dismiss {
+        to { opacity: 0; visibility: hidden; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:not(:empty) + #startup { display: none; }
+      }
+    </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="mark3-logo" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="9" fill="var(--accent, #4655cc)" />
+        <path
+          d="M7 23V9l6 8 6-8v14M25 10v12m-3-3 3 3 3-3"
+          stroke="white" fill="none" stroke-linecap="round"
+          stroke-linejoin="round" stroke-width="2.3"
+        />
+      </symbol>
+    </svg>
     <div id="root"></div>
+    <div id="startup" role="status">
+      <svg width="88" height="88" aria-hidden="true">
+        <use href="#mark3-logo" />
+      </svg>
+      Mark3
+      <small>Versione %VITE_APP_VERSION%</small>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

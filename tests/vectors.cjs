@@ -16,6 +16,8 @@ async function test() {
   const real = process.env.MARK3_EMBED;
   let calls = [];
   const server = require("node:http").createServer(async (req, res) => {
+    if (req.url === "/v1/models")
+      return res.end(JSON.stringify({ data: [{ id: "mock-embed" }, { id: "test" }] }));
     let body = "";
     for await (const part of req) body += part;
     const input = JSON.parse(body);
@@ -70,18 +72,25 @@ async function test() {
 
     await click("Apri repository");
     await page.locator("article h1").waitFor();
+    await click("Impostazioni");
     await click("Ricerca vettoriale");
     const ui = page.locator(".vectors");
-    const field = (name) => ui.getByLabel(name, { exact: true });
+    const field = (name) => page.getByLabel(name, { exact: true });
     if (!real) {
       await field("Server embedding").selectOption("local");
       await field("URL embedding").fill(
         "http://127.0.0.1:" + server.address().port + "/v1",
       );
-      await field("Modello embedding").fill("mock");
+      await click("Carica modelli");
+      await page.getByText("2 modelli disponibili").waitFor();
+      assert.equal(await field("Modello embedding").inputValue(), "mock-embed");
+      assert.equal(await field("Modello chat").inputValue(), "test");
     } else await field("Modello embedding").fill(real);
     const chat = real && process.env.MARK3_CHAT;
     await field("Modello chat").fill(chat || "test");
+    await click("Chiudi");
+    await click("Ricerca vettoriale");
+    assert.equal(await field("Server embedding").count(), 0);
     await click("Indicizza documento");
     await ui.getByText(/1 file · 1 passaggio/).waitFor();
     await click("Aggiorna repository");
@@ -124,7 +133,38 @@ async function test() {
     );
     await click("Ricerca vettoriale");
     await ui.getByText(/2 file · 2 passaggi/).waitFor();
+    await click("Chiudi");
+    await click("Impostazioni");
+    await click("Ricerca vettoriale");
     assert.equal(await field("Modello chat").inputValue(), chat || "test");
+    await click("Archiviazione");
+    const storage = page.locator(".maintenance");
+    await storage.getByText(/indice attivo è protetto/).waitFor();
+    assert.deepEqual(await storage.locator("b").allTextContents(), ["1", "2", "2"]);
+    await storage.getByLabel("Limite (MB)").fill("250");
+    await click("Salva preferenze");
+    await storage.getByText(/Preferenze salvate/).waitFor();
+    await click("Compatta database");
+    await storage.getByText(/^Indici rimossi: 0/).waitFor();
+    await click("Chiudi");
+    await click("Impostazioni");
+    await click("Archiviazione");
+    await storage.getByText(/250 MB/).waitFor();
+    await click("Pulisci ora");
+    await storage.getByText(/^Indici rimossi: 0/).waitFor();
+    await click("Gestisci indici");
+    const entry = storage.locator(".index-entry");
+    await entry.getByText(/Ultimo utilizzo/).waitFor();
+    assert.ok((await entry.innerText()).includes(sample));
+    assert.ok((await entry.innerText()).includes(real || "mock"));
+    await entry.getByRole("button", { name: "Elimina" }).click();
+    await storage.getByText("Annulla", { exact: true }).click();
+    await entry.getByRole("button", { name: "Elimina" }).click();
+    await click("Conferma eliminazione");
+    await storage.getByText("Nessun indice salvato.").waitFor();
+    await click("Torna alla manutenzione");
+    assert.deepEqual(await storage.locator("b").allTextContents(), ["0", "0", "0"]);
+    assert.equal(await fs.readFile(path.join(sample, "guide", "account.md"), "utf8"), passage);
     await click("Chiudi");
     assert.deepEqual(errors, []);
     console.log(

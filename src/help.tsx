@@ -43,6 +43,10 @@ const topics: Topic[] = [
         "Ctrl+Maiusc+O",
       ],
       [
+        "Recenti",
+        "Riapri gli ultimi 10 repository e gli ultimi 10 file dal menu Recenti. La X rimuove solo la voce dall’elenco locale e lascia il file o la cartella sul disco.",
+      ],
+      [
         "Salva",
         "Scrivi le modifiche della scheda attiva. Il pallino accanto al nome indica modifiche non salvate.",
         "Ctrl+S",
@@ -150,7 +154,7 @@ const topics: Topic[] = [
       ],
       [
         "Struttura e numeri di riga",
-        "Seleziona un titolo in Struttura per raggiungerlo. In Editor attiva Numeri di riga per vedere la numerazione nel sorgente.",
+        "Seleziona un titolo in Struttura per raggiungerlo. In Impostazioni → Aspetto ed editor attiva Numeri di riga per vedere la numerazione nel sorgente.",
       ],
       [
         "Chiudi pannello",
@@ -187,6 +191,14 @@ const topics: Topic[] = [
         "Codice e formule",
         "Usa /codice e indica il linguaggio per la colorazione. Scrivi $x^2$ per una formula in linea o usa /formula per un blocco LaTeX con MathJax.",
       ],
+      [
+        "Modificare una formula con un doppio clic",
+        "In Modifica, fai doppio clic sul testo della formula o sui delimitatori $ o $$. Puoi anche fare doppio clic sulla formula nell’anteprima in Lettura, Affianca o Live. Premi Aggiorna formula per applicare le modifiche.",
+      ],
+      [
+        "Editor di formule",
+        "Apri Formula (Σ) e scegli un modello in modalità Visuale. Per una frazione, scrivi il numeratore, premi Tab e scrivi il denominatore. Puoi anche fare clic nelle caselle e inserire altri modelli al loro interno. Seleziona In linea o Blocco e conferma con Ctrl+Invio. Per modificare una formula, posiziona il cursore al suo interno o sceglila dall’elenco. In Lettura le nuove formule vengono aggiunte in fondo. Il pulsante LaTeX mostra il sorgente.",
+      ],
     ],
   },
   {
@@ -200,8 +212,16 @@ const topics: Topic[] = [
       ],
       [
         "Correttore ortografico",
-        "Apri Hunspell e scegli la lingua. Fai clic destro su una parola sottolineata per sostituirla, ignorarla o aggiungerla al dizionario personale o del repository.",
+        "In Impostazioni → Correttore scegli le lingue predefinite o quelle del documento corrente. Spunta le altre lingue in «Anche in». Hunspell usa inizialmente Italiano ed English US. «Usa per repository» salva la combinazione per la cartella. Con F7 rivedi le segnalazioni.",
         "F7",
+      ],
+      [
+        "Sigle maiuscole",
+        "Di default «Ignora sigle maiuscole» esclude dal controllo ortografico tutte le parole scritte interamente in maiuscolo, come UI e SDK. La scelta vale per tutti i documenti e resta salvata nel profilo locale.",
+      ],
+      [
+        "Correggere una parola",
+        "Fai clic destro su una parola sottolineata per sostituirla, ignorarla o aggiungerla al dizionario personale o del repository. Le nuove parole vengono salvate nella lingua principale.",
       ],
       [
         "Lingua automatica",
@@ -209,7 +229,7 @@ const topics: Topic[] = [
       ],
       [
         "Grammatica con LanguageTool",
-        "In Correttore scegli Configura LanguageTool, indica languagetool-commandline.jar della distribuzione locale e premi Verifica grammatica. Richiede Java.",
+        "In Impostazioni → Correttore scegli Configura LanguageTool e indica languagetool-commandline.jar della distribuzione locale. Premi F7 e scegli Verifica grammatica. Richiede Java e usa solo la lingua principale.",
       ],
     ],
   },
@@ -241,11 +261,11 @@ const topics: Topic[] = [
     items: [
       [
         "Ricerca vettoriale ed embedding",
-        "Salva i file e apri Ricerca vettoriale nel pannello Repository. Scegli un modello di embedding, poi Indicizza documento oppure Aggiorna repository. Cerca per significato e apri un risultato per selezionare le righe originali.",
+        "In Impostazioni → Ricerca vettoriale scegli il server e il modello di embedding. Salva i file e apri Ricerca vettoriale nel pannello Repository. Premi Indicizza documento oppure Aggiorna repository, poi cerca per significato.",
       ],
       [
         "Chat RAG con riferimenti",
-        "Indica anche il modello di chat. Chiedi alla chat usa gli estratti più vicini alla domanda. I numeri tra parentesi quadre aprono i passaggi citati. La cronologia resta in memoria fino al cambio della libreria o alla chiusura dell’app.",
+        "Indica il modello chat in Impostazioni → Ricerca vettoriale. Chiedi alla chat usa gli estratti più vicini alla domanda. I numeri tra parentesi quadre aprono i passaggi citati. La cronologia resta in memoria fino al cambio della libreria o alla chiusura dell’app.",
       ],
       [
         "Ricerca nella libreria",
@@ -257,7 +277,7 @@ const topics: Topic[] = [
       ],
       [
         "Grafo e organizzazione",
-        "Apri Grafo per esplorare i collegamenti. In Organizza rinomina o sposta il file usando un percorso relativo. Controlla i riferimenti nella conferma.",
+        "In Grafo trovi a sinistra chi cita il file centrale e a destra i file a cui rimanda. Seleziona un file per portarlo al centro o usa Apri documento per leggerlo. In Repository puoi cercare per percorso e filtrare i file con link interrotti. In Organizza rinomina o sposta il file usando un percorso relativo. Controlla i riferimenti nella conferma.",
       ],
       [
         "Storico file, blame e confronto",
@@ -293,7 +313,7 @@ const topics: Topic[] = [
     items: [
       [
         "Configura il modello locale",
-        "Apri Assistente IA, scegli Ollama o LM Studio, verifica l’indirizzo e premi Carica modelli. Puoi anche inserire l’ID di un modello compatibile con le API OpenAI.",
+        "In Impostazioni → Assistente IA scegli Ollama o LM Studio, verifica l’indirizzo e premi Carica modelli. Puoi anche inserire l’ID di un modello compatibile con le API OpenAI.",
       ],
       [
         "DGX Spark",
@@ -324,13 +344,17 @@ const topics: Topic[] = [
         "Ctrl+E",
       ],
       [
+        "Opzioni di lettura",
+        "In Impostazioni → Aspetto ed editor scegli la larghezza della pagina, lo zoom e la dimensione dei caratteri. Lo zoom ridimensiona anche immagini e tabelle. Le preferenze valgono per tutti i documenti in Lettura e Affianca.",
+      ],
+      [
         "Affianca",
         "Mostra sorgente Markdown e anteprima insieme. Trascina il separatore per regolare le larghezze.",
         "Ctrl+P",
       ],
       [
         "Live, Focus e macchina da scrivere",
-        "In Live fai clic su un blocco per modificarlo. Focus attenua il testo circostante. Macchina da scrivere mantiene la riga attiva vicino al centro.",
+        "In Live fai clic su un blocco per modificarlo. In Impostazioni → Aspetto ed editor attiva Focus per attenuare il testo circostante o Macchina da scrivere per mantenere la riga attiva vicino al centro.",
       ],
       [
         "Ridimensiona i pannelli",
@@ -338,7 +362,7 @@ const topics: Topic[] = [
       ],
       [
         "Tema chiaro, scuro e CSS",
-        "Cambia tema dalla barra superiore. In Scrittura puoi caricare un CSS locale per la sessione. Rimuovilo con la scorciatoia.",
+        "Cambia tema dalla barra superiore o da Impostazioni → Aspetto ed editor. Con Carica CSS salvi una copia del tema per i prossimi avvii. Per rimuoverla scegli Ripristina tema o premi Maiusc+Esc.",
         "Maiusc+Esc",
       ],
     ],
@@ -347,6 +371,7 @@ const topics: Topic[] = [
 const contexts: Record<string, string> = {
   Vettori: "Repository e Git",
   Mermaid: "Diagrammi",
+  Formula: "Markdown",
   AI: "IA e MCP",
   MCP: "IA e MCP",
   Esporta: "Esportazione",
@@ -354,7 +379,7 @@ const contexts: Record<string, string> = {
   Organizza: "Repository e Git",
   Grafo: "Repository e Git",
   "Storico file": "Repository e Git",
-  Scrittura: "Vista e temi",
+  Impostazioni: "Vista e temi",
   proof: "Correzione",
   check: "Correzione",
   goto: "Cerca e naviga",

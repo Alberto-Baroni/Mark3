@@ -75,8 +75,10 @@ async function test() {
       .locator(".cm-line")
       .filter({ hasText: "# Guida al sistema" })
       .waitFor();
-    await click("Focus");
-    await click("Macchina da scrivere");
+    await click("Impostazioni");
+    await page.getByLabel("Focus", { exact: true }).check();
+    await page.getByLabel("Macchina da scrivere").check();
+    await click("Chiudi");
     await page.locator(".live-block.faded").first().waitFor();
     await click("Lettura");
     await page
@@ -94,7 +96,15 @@ async function test() {
       .getByText("Extra.md")
       .waitFor({ state: "detached" });
     await click("Grafo");
+    const flow = page.locator(".graph-flow");
+    await flow.getByRole("button", { name: "Apri documento" }).waitFor();
+    await page.locator(".graph-tools button", { hasText: "Repository" }).click();
     await page.locator(".graph canvas").first().waitFor();
+    await page.getByRole("searchbox", { name: "Cerca nel grafo" }).fill("moduli/servizi");
+    await page.locator(".graph-list button").click();
+    await flow.locator(".graph-center").getByText("Servizi.md").waitFor();
+    await flow.locator(".graph-column").first().getByText("README.md").click();
+    assert.equal(await flow.locator(".graph-column").last().getByText("Servizi.md").count(), 1);
     await click("Chiudi");
     await click("Esporta");
     await click("Tutto il repository");

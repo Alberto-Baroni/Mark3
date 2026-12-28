@@ -3,9 +3,9 @@
 ## Prima ricerca
 
 1. Apri un repository e salva le modifiche ai documenti Markdown.
-2. Nella barra laterale scegli **Ricerca vettoriale**. Seleziona il profilo e verifica l’indirizzo del server prima di indicizzare.
-3. Per Ollama locale usa `http://127.0.0.1:11434/v1`. Il modello proposto è `qwen3-embedding:0.6b`. Il server deve essere avviato e il modello già disponibile. **Carica modelli** legge l’elenco dal server. Nel campo **Embedding** scegli un modello che supporti `POST /v1/embeddings` con un elenco di testi.
-4. Usa **Indicizza documento** per il solo file attivo oppure **Aggiorna repository** per tutti i documenti del catalogo. Il contatore mostra file, passaggi e dimensioni dei vettori.
+2. Apri **Impostazioni → Ricerca vettoriale**. Seleziona il profilo e verifica l’indirizzo del server prima di indicizzare.
+3. Per Ollama locale usa `http://127.0.0.1:11434/v1`. Il modello proposto è `qwen3-embedding:0.6b`. Il server deve essere avviato e il modello già disponibile. **Carica modelli** legge l’elenco dal server. Nel campo **Modello embedding** scegli un modello che supporti `POST /v1/embeddings` con un elenco di testi.
+4. Chiudi le impostazioni e apri **Ricerca vettoriale** nella barra laterale. Usa **Indicizza documento** per il solo file attivo oppure **Aggiorna repository** per tutti i documenti del catalogo. Il contatore mostra file, passaggi e dimensioni dei vettori.
 5. Scrivi una domanda e premi **Cerca**. Ad esempio, «Come rientro nel mio profilo?» può trovare una sezione sul recupero della password. Seleziona il nome del file per aprire il passaggio nell’editor.
 
 La ricerca mostra fino a dieci passaggi, con percorso, righe ed estratto. Il coseno misura la somiglianza tra i vettori della domanda e del passaggio. Un valore più alto indica maggiore somiglianza. Anche il primo risultato può essere poco pertinente se il repository non tratta l’argomento.
@@ -18,7 +18,7 @@ L’indicizzazione è manuale e usa le versioni salvate su disco. Dopo una modif
 
 ## Chat facoltativa
 
-Per ottenere una risposta discorsiva scegli in **Chat RAG** un modello conversazionale sullo stesso server, quindi usa **Chiedi alla chat**. Il modello riceve la domanda, fino a cinque passaggi con riferimenti e parte degli ultimi due scambi con lo stesso modello sullo stesso server. Le domande brevi possono usare anche la domanda precedente per la ricerca.
+Per ottenere una risposta discorsiva scegli in **Impostazioni → Ricerca vettoriale → Modello chat** un modello conversazionale sullo stesso server, quindi usa **Chiedi alla chat**. Il modello riceve la domanda, fino a cinque passaggi con riferimenti e parte degli ultimi due scambi con lo stesso modello sullo stesso server. Le domande brevi possono usare anche la domanda precedente per la ricerca.
 
 I riferimenti numerati aprono le fonti. Un numero fuori elenco viene segnalato come fonte non valida. Controlla il testo originale prima di usare la risposta. **Svuota cronologia** rimuove le conversazioni dalla vista e dalla memoria della sessione.
 

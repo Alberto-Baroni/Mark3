@@ -15,6 +15,42 @@ Mark3 is an offline Markdown editor for Windows x64. Open a single file or a fol
 
 Git history requires Git on `PATH`. The optional AI assistant, vector search and repository chat use a configured local or private-network model service. Mark3 does not download models. Check the endpoint before indexing, as document passages are sent to the embedding service.
 
+## Connect an MCP client
+
+Open a library and choose **MCP → Avvia MCP**. Copy the private configuration into your client and call `mark3_status`. The local server can inspect the document graph, recent files in this library, formulas, multilingual spelling and vector index statistics. Write access also allows formula edits and changes to persistent reading preferences. See the [MCP guide](docs/mark3-1.4.0-mcp.md) for permissions, tools and examples.
+
+## Create a custom theme
+
+Save the following example as `forest.css` in UTF-8. You can load it directly in Mark3 without rebuilding the app.
+
+```css
+.app {
+  --paper: #fcfdf9;
+  --panel: #eef4ed;
+  --ink: #20372d;
+  --brand: #146044;
+  --tint: #d7eddf;
+  --accent: #176346;
+}
+
+.app.dark {
+  --paper: #192922;
+  --panel: #112019;
+  --ink: #e4f2e9;
+  --brand: #96dfb6;
+  --tint: #244635;
+}
+```
+
+1. Open **Impostazioni → Aspetto ed editor → Tema CSS locale → Carica CSS** and select `forest.css`.
+2. Switch between **Tema scuro** and **Tema chiaro** in the toolbar. Check the text, active tab and buttons in both modes.
+3. Mark3 saves a copy of the CSS in your local profile and applies it automatically on startup. You can move or delete the original file. To apply edits or replace the theme, use **Carica CSS** again.
+4. To remove the saved copy, choose **Ripristina tema** in the same settings panel or press **Shift+Esc**. Mark3 keeps your light or dark mode preference and uses the built-in theme on subsequent launches.
+
+Rules under `.app` apply in both modes. Use `.app.dark` for dark mode overrides or `.app:not(.dark)` for light mode only. See [src/style.css](src/style.css) for the full palette, including `--hover`, `--line` and `--muted`.
+
+Keep the file self-contained. Mark3 rejects CSS containing `@import`, `url(` or `</style`, even in comments. If you see “Il tema deve essere autonomo”, remove those references and reload the file.
+
 ## Build and run from source
 
 Use PowerShell from the repository root on Windows x64. Install Node.js 22.13 or later with npm. Internet access is needed for the initial dependency and Pandoc downloads.

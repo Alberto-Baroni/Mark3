@@ -85,11 +85,17 @@ async function test() {
         .waitFor();
     };
     await click("Modifica");
-    await click("Assistente IA");
+    const configure = async () => {
+      await click("Impostazioni");
+      await click("Assistente IA");
+    };
+    await configure();
     if (process.env.MARK3_OLLAMA) {
       page.setDefaultTimeout(190000);
       await click("Carica modelli");
       await field("Modelli disponibili").selectOption(process.env.MARK3_OLLAMA);
+      await click("Chiudi");
+      await click("Assistente IA");
       await field("Risultato").selectOption("mermaid");
       await field("Tipo diagramma").selectOption("flowchart");
       await generate("Crea un flowchart TD con due soli nodi, Inizio e Fine.");
@@ -101,13 +107,13 @@ async function test() {
       await source.focus();
       await key("Control+z");
       assert.ok(!(await source.innerText()).includes("mermaid"));
-      await click("Assistente IA");
+      await configure();
     }
     await field("Server IA").selectOption("dgx");
     await field("URL base API").fill("http://192.168.10.5:8000/v1");
     await field("Modello").fill("spark-model");
     await click("Chiudi");
-    await click("Assistente IA");
+    await configure();
     assert.equal(await field("Modello").inputValue(), "spark-model");
     await field("Server IA").selectOption("local");
     await field("URL base API").fill("https://example.invalid/v1");
@@ -127,6 +133,11 @@ async function test() {
         JSON.stringify(localStorage).includes("fake-secret"),
       )),
     );
+    await click("Ricerca vettoriale");
+    assert.equal(await field("Server embedding").inputValue(), "ollama");
+    await click("Chiudi");
+    await click("Assistente IA");
+    assert.equal(await field("Server IA").count(), 0);
     await field("Prompt").fill("WAIT");
     await click("Genera");
     await click("Interrompi");

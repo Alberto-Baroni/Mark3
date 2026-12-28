@@ -1,6 +1,6 @@
 {
   "name": "mark3",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "",
   "main": "build/main.js",
   "scripts": {
@@ -63,6 +63,7 @@
     "markdown-it-texmath": "^1.0.0",
     "markdownlint": "^0.42.2",
     "mathjax": "^3.2.2",
+    "mathlive": "^0.111.4",
     "mermaid": "^13.0.0",
     "pdfjs-dist": "^6.5.438",
     "playwright": "^1.66.1",

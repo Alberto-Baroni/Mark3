@@ -6,6 +6,8 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  maintenance: (request: import("./vectorService").MaintenanceRequest):
+    Promise<import("./maintenance").Report> => ipcRenderer.invoke("maintenance", request),
   vectors: (
     request: import("./vectorService").VectorRequest,
   ): Promise<import("./vectorService").VectorReply> =>
@@ -42,8 +44,8 @@ const api = {
     };
   },
   proofScope: (): Promise<string> => ipcRenderer.invoke("proof-scope"),
-  spell: (lang: string, words: string[], suggest = ""): Promise<string[]> =>
-    ipcRenderer.invoke("spell", lang, words, suggest),
+  spell: (languages: string[], words: string[], suggest = ""): Promise<string[]> =>
+    ipcRenderer.invoke("spell", languages, words, suggest),
   grammarConfig: (action = ""): Promise<boolean> =>
     ipcRenderer.invoke("grammar-config", action),
   grammar: (
@@ -91,8 +93,14 @@ const api = {
     ipcRenderer.invoke("graphic", format, data),
   publish: (options: Publication, pages: Page[]): Promise<string | undefined> =>
     ipcRenderer.invoke("publish", options, pages),
-  choose: (single: boolean): Promise<Library | undefined> =>
-    ipcRenderer.invoke("choose", single),
+  recents: (): Promise<{
+    single: boolean; path: string; name: string; id?: string; key?: string;
+  }[]> => ipcRenderer.invoke("recents"),
+  removeRecent: (single: boolean, path: string): Promise<void> =>
+    ipcRenderer.invoke("remove-recent", single, path),
+  visit: (key: string) => ipcRenderer.send("visit", key),
+  choose: (single: boolean, recent?: string): Promise<Library | undefined> =>
+    ipcRenderer.invoke("choose", single, recent),
   activate: (): Promise<void> => ipcRenderer.invoke("activate"),
   read: (id: string, key: string): Promise<string> =>
     ipcRenderer.invoke("read", id, key),

@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
+import { version } from "./package.json";
 export default defineConfig({
+  define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(version) },
   // The lint worker cannot use the DOM-based HTML entity decoder.
   resolve: {
     alias: {

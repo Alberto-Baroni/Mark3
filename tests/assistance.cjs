@@ -56,9 +56,11 @@ async function test() {
     await page.locator("footer").getByText("Riga 3 / 8 · Col 4").waitFor();
     const gutter = page.locator(".cm-lineNumbers");
     await gutter.waitFor();
-    await click("Numeri di riga");
+    await click("Impostazioni");
+    await page.getByLabel("Numeri di riga").uncheck();
     await gutter.waitFor({ state: "hidden" });
-    await click("Numeri di riga");
+    await page.getByLabel("Numeri di riga").check();
+    await key("Escape");
     await gutter.waitFor();
     await key("Control+Shift+m");
     await page.locator(".finding").filter({ hasText: "MD018" }).waitFor();

@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
 import { realpath } from "node:fs/promises";
 import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
 import { scan, read, Library } from "./repository";
+import { Recents } from "./recents";
 import { setupLlm } from "./llm";
 import { setupVectors } from "./vectorService";
 import { setupMcp } from "./mcp";
@@ -18,6 +19,7 @@ else
       height: 840,
       minWidth: 840,
       minHeight: 520,
+      show: false,
       backgroundColor: "#f6f7fa",
       webPreferences: {
         preload: join(__dirname, "preload.js"),
@@ -27,6 +29,7 @@ else
         nodeIntegration: false,
       },
     });
+    win.once("ready-to-show", () => win.show());
     app.on("second-instance", () => {
       if (win.isMinimized()) win.restore();
       win.focus();
@@ -53,17 +56,52 @@ else
     language(win, () => current);
     const activate = features(win, () => current, open);
     const filters = [{ name: "Markdown", extensions: ["md", "markdown"] }];
-    ipcMain.handle("choose", async (_, single: boolean) => {
-      const result = await dialog.showOpenDialog(win, {
-        properties: [single ? "openFile" : "openDirectory"],
-        filters: single ? filters : [],
-      });
-      if (result.canceled) return;
-      const selected = await realpath(result.filePaths[0]);
+    const recents = new Recents(join(app.getPath("userData"), "recent.json"));
+    ipcMain.handle("recents", () =>
+      [false, true].flatMap((single) =>
+        recents.list(single).map((path) => {
+          const id = single && current
+            ? relative(current.root, path).split(sep).join("/")
+            : undefined;
+          const key = single
+            ? [...open].find(([, doc]) => relative(doc.file, path) === "")?.[0]
+            : undefined;
+          return {
+            single, path, key, name: basename(path) || path,
+            id: id && current?.library.files.includes(id) ? id : undefined,
+          };
+        }),
+      ),
+    );
+    ipcMain.handle("remove-recent", (_, single: boolean, path: string) =>
+      recents.update(single, path, true),
+    );
+    ipcMain.on("visit", (_, key: string) => {
+      const doc = open.get(key);
+      if (doc) recents.update(true, doc.file);
+    });
+    ipcMain.handle("choose", async (_, single: boolean, recent?: string) => {
+      let selected: string;
+      if (recent !== undefined) {
+        if (!recents.list(single).includes(recent))
+          throw Error("Voce non presente nei recenti");
+        selected = await realpath(recent).catch(() => "");
+        if (!selected || relative(recent, selected) !== "")
+          throw Error("Percorso non disponibile o modificato: " + recent);
+      } else {
+        const result = await dialog.showOpenDialog(win, {
+          properties: [single ? "openFile" : "openDirectory"],
+          filters: single ? filters : [],
+        });
+        if (result.canceled) return;
+        selected = await realpath(result.filePaths[0]);
+      }
       const root = single ? dirname(selected) : selected;
+      const library = await scan(root, single ? basename(selected) : undefined);
+      if (recent && single) await read(root, library, basename(selected));
       pending = {
         root,
-        library: await scan(root, single ? basename(selected) : undefined),
+        library,
         single,
       };
       return pending.library;
@@ -72,6 +110,7 @@ else
       stopMcp();
       stopVectors();
       current = pending;
+      if (current && !current.single) recents.update(false, current.root);
       pending = undefined;
       open.clear();
       activate();
@@ -128,6 +167,7 @@ else
         }
         await replace(file, raw, expected);
         open.set(key, { file, raw });
+        if (!same) recents.update(true, file);
         let id: string | undefined;
         if (current) {
           const rel = relative(current.root, file);

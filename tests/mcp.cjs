@@ -13,6 +13,7 @@ async function test() {
   const original = "# Documenti\n\n[API](Servizi.md)";
   await fs.writeFile(path.join(sample, "README.md"), original);
   await fs.writeFile(path.join(sample, "Servizi.md"), "# API");
+  await fs.writeFile(path.join(sample, "Math.md"), "SDK workflow qzxqzxqzx $x$ `$skip$`\n\n$$\ny\n$$");
   const profile = "--user-data-dir=" + path.join(dir, "profile");
   const app = await _electron.launch(
     process.argv[2]
@@ -104,7 +105,21 @@ async function test() {
       return fail ? r.content[0].text : JSON.parse(r.content[0].text);
     };
     await click("MCP");
-    assert.equal((await connect()).length, 5);
+    const tools = await connect();
+    assert.ok(!tools.includes("mark3_formula") && !tools.includes("mark3_reading"));
+    const math = { id: "Math.md" };
+    assert.deepEqual((await call("graph", { filter: "isolated" })).items.map(n => n.id), [math.id]);
+    assert.equal((await call("graph", { query: "serv" })).items[0].incoming, 1);
+    assert.deepEqual((await call("recent")).ids, [id]);
+    assert.equal((await call("vector_status")).files, 0);
+    const formulas = await call("formulas", { ...math, limit: 1 });
+    assert.equal(formulas.total, 2);
+    assert.equal(formulas.items[0].value, "x");
+    assert.equal((await call("formulas", { ...math, offset: formulas.nextOffset })).items[0].display, true);
+    const spelling = await call("spell", math);
+    assert.deepEqual(spelling.languages, ["it-IT", "en-US"]);
+    assert.deepEqual(spelling.items.map(i => i.word), ["qzxqzxqzx"]);
+    await call("spell", { id: "../private.md" }, true);
     assert.equal((await call("status")).active, id);
     assert.deepEqual((await call("list", { query: "path:servizi" })).ids, [
       "Servizi.md",
@@ -121,7 +136,21 @@ async function test() {
     await click("Arresta MCP");
     await assert.rejects(fetch(url, { headers }));
     await page.getByRole("checkbox", { name: /Consenti modifiche/ }).check();
-    assert.equal((await connect()).length, 8);
+    const writable = await connect();
+    assert.ok(writable.includes("mark3_formula") && writable.includes("mark3_reading"));
+    const reading = { width: "wide", zoom: 120, font: 20 };
+    await call("reading", { zoom: 250 }, true);
+    await call("reading", reading);
+    assert.deepEqual((await call("status")).reading, reading);
+    const { from, to } = formulas.items[0];
+    const formula = { ...math, from, to, revision: (await call("open", math)).revision, text: "x^2" };
+    await call("formula", { ...formula, text: "$x$" }, true);
+    await call("formula", { ...formula, text: "\\frac{" }, true);
+    const updated = await call("formula", formula);
+    assert.equal(updated.dirty, true);
+    await call("formula", formula, true);
+    assert.equal((await call("formulas", math)).items[0].value, "x^2");
+    assert.ok((await fs.readFile(path.join(sample, math.id), "utf8")).includes("$x$"));
     await call("create", { id: "../private.md", text: "x" }, true);
     await call("create", { id: "README.md", text: "x" }, true);
     await call("create", { id: "Nuovo.md", text: "# Prova" });

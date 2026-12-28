@@ -1,29 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { DocumentTab } from "./editor";
-import type { Settings, Generation } from "../desktop/llm";
+import type { Generation } from "../desktop/llm";
+import { aiSettings } from "./modelSettings";
 import { diagram, svgUrl, markup } from "./render";
 import { blocks } from "./prose";
 import { Divider } from "./resize";
 
-export const presets = {
-  ollama: ["Ollama", "http://127.0.0.1:11434/v1"],
-  studio: ["LM Studio", "http://127.0.0.1:1234/v1"],
-  dgx: ["DGX Spark · rete privata", ""],
-  local: ["Altro server locale", ""],
-};
-type Profile = Settings["profile"];
 export type Fix = { from: number; to: number; reason: string };
-const sessionKeys = new Map<string, string>();
-export function settings(profile: Profile): Settings {
-  const base =
-    localStorage.getItem("ai.base." + profile) ?? presets[profile][1];
-  return {
-    profile,
-    base,
-    model: localStorage.getItem("ai.model." + profile) || "",
-    key: sessionKeys.get(profile + "@" + base) || "",
-  };
-}
 function unwrap(text: string, mermaid: boolean) {
   const m = text.match(/^\s*```(\w*)[ \t]*\n([\s\S]*?)\n```\s*$/);
   return m && (mermaid || /^(markdown|md)$/i.test(m[1])) ? m[2] : text;
@@ -58,12 +41,8 @@ export function AI({
     };
   });
   const original = source.slice(from, to);
-  const [config, update] = useState(() => {
-    const p = localStorage.getItem("ai.profile") as Profile;
-    return settings(Object.hasOwn(presets, p) ? p : "ollama");
-  });
-  const [models, list] = useState<string[]>([]),
-    [busy, wait] = useState(""),
+  const [config] = useState(() => aiSettings());
+  const [busy, wait] = useState(""),
     [error, fail] = useState(""),
     [status, info] = useState("");
   const [kind, choose] = useState<Generation["kind"]>(
@@ -130,20 +109,10 @@ export function AI({
       clearTimeout(timer);
     };
   }, [draft, mermaid]);
-  function change(next: Settings) {
-    update(next);
-    info("");
-    fail("");
-    localStorage.setItem("ai.profile", next.profile);
-    if (!/[@?#]/.test(next.base))
-      localStorage.setItem("ai.base." + next.profile, next.base);
-    localStorage.setItem("ai.model." + next.profile, next.model);
-    sessionKeys.set(next.profile + "@" + next.base, next.key);
-  }
-  async function request(generate: boolean, repairDraft = false) {
+  async function request(repairDraft = false) {
     if (pending.current) return;
     pending.current = true;
-    wait(generate ? "Generazione…" : "Connessione…");
+    wait("Generazione…");
     fail("");
     info("");
     try {
@@ -153,25 +122,12 @@ export function AI({
         : mermaid && type
           ? type + " · " + prompt
           : prompt;
-      const result = await window.mark3.llm(
-        config,
-        generate
-          ? {
-              kind,
-              prompt: instruction,
-              context: repairDraft ? draft : context,
-            }
-          : undefined,
-      );
+      const result = await window.mark3.llm(config, {
+        kind,
+        prompt: instruction,
+        context: repairDraft ? draft : context,
+      });
       if (result.error) fail(result.error);
-      if (result.models) {
-        list(result.models);
-        const model = result.models.find(
-          (m) => !/embed|rerank|[:-]cloud$/i.test(m),
-        );
-        if (model && !config.model) change({ ...config, model });
-        info(result.models.length + " modelli disponibili");
-      }
       if (result.text) {
         edit(unwrap(result.text, mermaid));
         if (result.truncated)
@@ -259,67 +215,6 @@ export function AI({
         </div>
         <fieldset disabled={!!busy}>
           <div className="ai-row">
-            <select
-              aria-label="Server IA"
-              value={config.profile}
-              onChange={(e) => {
-                list([]);
-                change(settings(e.target.value as Profile));
-              }}
-            >
-              {Object.entries(presets).map(([id, [label]]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label="URL base API"
-              value={config.base}
-              placeholder="http://192.168.1.50:8000/v1"
-              onChange={(e) => {
-                list([]);
-                change({ ...config, base: e.target.value, key: "", model: "" });
-              }}
-            />
-            <input
-              type="password"
-              autoComplete="off"
-              aria-label="Chiave API"
-              placeholder="Chiave facoltativa"
-              value={config.key}
-              onChange={(e) => change({ ...config, key: e.target.value })}
-            />
-            <button
-              disabled={!config.base.trim()}
-              onClick={() => request(false)}
-            >
-              Carica modelli
-            </button>
-          </div>
-          <div className="ai-row">
-            <input
-              aria-label="Modello"
-              value={config.model}
-              placeholder="ID modello"
-              onChange={(e) => change({ ...config, model: e.target.value })}
-            />
-            {models.length > 0 && (
-              <select
-                aria-label="Modelli disponibili"
-                value=""
-                onChange={(e) => change({ ...config, model: e.target.value })}
-              >
-                <option disabled value="">
-                  Scegli modello
-                </option>
-                {models.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            )}
             {mermaid && (
               <select
                 aria-label="Tipo diagramma"
@@ -385,12 +280,14 @@ export function AI({
               (context.length > 100000
                 ? "Contesto oltre 100.000 caratteri"
                 : status ||
-                  "Indirizzo e modello salvati in locale · Chiave solo in memoria")}
+                  (config.model.trim() && config.base.trim()
+                    ? config.model + " · " + config.base
+                    : "Scegli server e modello in Impostazioni → Assistente IA."))}
           </span>
           {!busy && mermaid && render.text === draft && render.error && (
             <button
               disabled={!config.model || !config.base || draft.length > 100000}
-              onClick={() => request(true, true)}
+              onClick={() => request(true)}
             >
               Correggi bozza con IA
             </button>
@@ -406,7 +303,7 @@ export function AI({
                 !prompt.trim() ||
                 context.length > 100000
               }
-              onClick={() => request(true)}
+              onClick={() => request()}
             >
               {draft ? "Rigenera" : "Genera"}
             </button>

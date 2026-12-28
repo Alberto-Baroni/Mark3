@@ -78,14 +78,26 @@ function unit(values: number[]) {
   return Float32Array.from(values, (n) => n / norm);
 }
 type Row = { id: string; hash: string };
+export type IndexLabel = { repository: string; model: string; profile: string };
 export class VectorIndex {
   constructor(
     readonly db: DatabaseSync,
     readonly scope: string,
+    private label?: IndexLabel,
   ) {
     db.exec(
       "PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS files(scope TEXT,id TEXT,hash TEXT,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS vectors(scope TEXT,id TEXT,start INTEGER,stop INTEGER,vec BLOB,PRIMARY KEY(scope,id,start))",
     );
+    db.exec(`CREATE TABLE IF NOT EXISTS index_labels(
+      scope TEXT PRIMARY KEY, repository TEXT NOT NULL, model TEXT NOT NULL, profile TEXT NOT NULL)`);
+    if (label && db.prepare("SELECT 1 FROM files WHERE scope=? LIMIT 1").get(scope))
+      this.identify();
+  }
+  private identify() {
+    if (!this.label) return;
+    const { repository, model, profile } = this.label;
+    this.db.prepare("INSERT OR IGNORE INTO index_labels VALUES(?,?,?,?)")
+      .run(this.scope, repository, model, profile);
   }
   status() {
     const info = this.db
@@ -104,6 +116,8 @@ export class VectorIndex {
     };
   }
   remove(id?: string) {
+    if (id === undefined)
+      this.db.prepare("DELETE FROM index_labels WHERE scope=?").run(this.scope);
     for (const table of ["vectors", "files"]) {
       if (id === undefined)
         this.db
@@ -264,6 +278,7 @@ export class VectorIndex {
       signal.throwIfAborted();
       this.db.exec("BEGIN");
       try {
+        this.identify();
         this.remove(file);
         this.db
           .prepare("INSERT INTO files VALUES(?,?,?)")

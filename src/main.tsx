@@ -1,8 +1,11 @@
 import { Help } from "./help";
+import { useReading } from "./reading";
 import { Vectors, type Conversation } from "./vectors";
 import type { Hit } from "../desktop/vectors";
 import {
   CircleHelp,
+  Settings,
+  Clock3,
   Database,
   FolderOpen,
   FileText,
@@ -14,10 +17,9 @@ import {
   PenLine,
   Columns2,
   ScanEye,
-  Focus,
-  Keyboard,
   Image,
   Workflow,
+  Sigma,
   Sparkles,
   SpellCheck,
   Search,
@@ -28,11 +30,9 @@ import {
   Network,
   FolderTree,
   GitBranch,
-  SquarePen,
   ListFilter,
   X,
   History,
-  ListOrdered,
   CornerDownRight,
   FileCheck2,
   Lightbulb,
@@ -46,8 +46,9 @@ import { McpPanel, execute } from "./mcp";
 import type { McpStatus } from "../desktop/mcp";
 import { AI, type Fix } from "./ai";
 import { Divider } from "./resize";
-import { Proof } from "./proof";
+import { Proof, useProofPreferences } from "./proof";
 import { Diagram } from "./diagram";
+import { Formula, formulaItems, previewFormula } from "./formula";
 import { Panel } from "./panels";
 import { markup, enrich } from "./render";
 import { listenForColumns, writing } from "./live";
@@ -151,9 +152,14 @@ function App() {
     );
   }
   const [panel, panelSet] = useState("");
-  const [focus, setFocus] = useState(false),
-    [typewriter, setTypewriter] = useState(false);
-  const [css, theme] = useState("");
+  const [focus, setFocus] = useState(() => localStorage.getItem("focus") === "on");
+  const [typewriter, setTypewriter] = useState(() => localStorage.getItem("typewriter") === "on");
+  const [css, setCss] = useState(() => localStorage.getItem("customTheme") ?? "");
+  function theme(next: string) {
+    if (next) localStorage.setItem("customTheme", next);
+    else localStorage.removeItem("customTheme");
+    setCss(next);
+  }
   const [query, querySet] = useState(""),
     [hits, results] = useState<string[]>([]);
   useEffect(
@@ -189,6 +195,11 @@ function App() {
 
   const [tabs, setTabs] = useState<DocumentTab[]>([]);
   const [tab, setTab] = useState<DocumentTab>();
+  const proofPreferences = useProofPreferences(tab);
+  const [recents, setRecents] = useState<Awaited<ReturnType<typeof window.mark3.recents>>>([]);
+  useEffect(() => {
+    if (tab) window.mark3.visit(tab.key);
+  }, [tab]);
   const [, refresh] = React.useReducer((n) => n + 1, 0);
   const editor = useRef<HTMLDivElement>(null);
   const active = tab?.id ?? "";
@@ -200,6 +211,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [tab, tab?.text]);
   const mode = tab?.mode;
+  const reading = useReading();
   const [numbers, setNumbers] = useState(
     () => localStorage.getItem("lineNumbers") !== "off",
   );
@@ -211,13 +223,9 @@ function App() {
     localStorage.setItem("lineNumbers", numbers ? "on" : "off");
     tab?.view.requestMeasure();
   }, [numbers, tab]);
-  function assist(next: "goto" | "check" | "suggest" | "numbers") {
+  function assist(next: "goto" | "check" | "suggest") {
     if (!tab) return;
     if (mode === "read") switchMode("edit");
-    if (next === "numbers") {
-      setNumbers(mode === "read" || !numbers);
-      return;
-    }
     if (next === "suggest") {
       requestAnimationFrame(() => {
         tab.view.focus();
@@ -234,9 +242,15 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem("dark") === "on");
+  useEffect(() => {
+    localStorage.setItem("dark", dark ? "on" : "off");
+    localStorage.setItem("focus", focus ? "on" : "off");
+    localStorage.setItem("typewriter", typewriter ? "on" : "off");
+  }, [dark, focus, typewriter]);
   const [outline, setOutline] = useState<HTMLElement[]>([]);
   const article = useRef<HTMLElement>(null);
+  const [formulaPosition, setFormulaPosition] = useState<number>();
   const anchor = useRef("");
   const lock = useRef(false);
 
@@ -324,9 +338,15 @@ function App() {
     for (const doc of docs) doc.destroy();
     return true;
   }
-  function choose(single: boolean) {
+  function choose(single: boolean, recent?: (typeof recents)[number]) {
     void run(async () => {
-      const next = await window.mark3.choose(single);
+      const existing = tabs.find((doc) => doc.key === recent?.key);
+      if (existing) {
+        setTab(existing);
+        return;
+      }
+      if (recent?.id) return show(recent.id);
+      const next = await window.mark3.choose(single, recent?.path);
       if (!next || !(await release(tabs))) return;
       await window.mark3.activate();
       setTurns([]);
@@ -347,7 +367,7 @@ function App() {
         throw Error("Mark3 occupato, riprova");
       if (
         !mcp.write &&
-        ["mark3_edit", "mark3_save", "mark3_create"].includes(cmd.tool)
+        ["mark3_edit", "mark3_save", "mark3_create", "mark3_formula", "mark3_reading"].includes(cmd.tool)
       )
         throw Error("Sola lettura");
       lock.current = true;
@@ -396,6 +416,8 @@ function App() {
             return doc;
           },
           save,
+          reading,
+          { dark, custom: !!css },
         );
       } finally {
         lock.current = false;
@@ -454,7 +476,7 @@ function App() {
       () =>
         void run(async () => {
           if (
-            (panel === "Mermaid" || panel === "AI") &&
+            (panel === "Mermaid" || panel === "Formula" || panel === "AI") &&
             !window.confirm(
               "Chiudere Mark3 e scartare eventuali proposte non applicate?",
             )
@@ -492,7 +514,7 @@ function App() {
         theme("");
         return;
       }
-      if (panel === "Mermaid" || panel === "AI") return;
+      if (panel === "Mermaid" || panel === "Formula" || panel === "AI") return;
       if (panel) {
         if (
           e.key === "Escape" &&
@@ -571,8 +593,51 @@ function App() {
     if (anchor.current) jump(anchor.current);
     anchor.current = "";
   }, [tab, body, active]);
+  function editSourceFormula(e: React.MouseEvent) {
+    if (!tab || mode !== "edit" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const view = tab.view;
+    if (!view.contentDOM.contains(e.target as Node)) return;
+    const { clientX: x, clientY: y } = e;
+    const pos = view.posAtCoords({ x, y });
+    if (pos === null) return;
+    // CodeMirror returns a caret boundary. Check the actual glyph on either
+    // side so clicks on adjacent punctuation or beyond the line stay native.
+    const hit = [pos, pos - 1].find(offset => {
+      if (offset < 0 || offset >= view.state.doc.length) return false;
+      const rect = view.coordsForChar(offset);
+      return rect && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+    });
+    if (hit === undefined) return;
+    const item = formulaItems(view.state.doc).find(f => f.from <= hit && hit < f.to);
+    if (!item) return;
+    e.preventDefault();
+    view.contentDOM.blur();
+    setFormulaPosition(item.from);
+    panelSet("Formula");
+  }
+  function editPreviewFormula(e: React.MouseEvent) {
+    const node = (e.target as Element).closest<HTMLElement>(".formula");
+    const root = node?.closest<HTMLElement>("article, .live-block");
+    if (!tab || !node || !root) return;
+    e.preventDefault();
+    if (root === article.current && body !== tab.text) {
+      setError("Anteprima in aggiornamento. Ripeti il doppio clic.");
+      return;
+    }
+    const position = previewFormula(tab, node, root);
+    if (position === undefined) {
+      setError("Formula non identificata. Aprila dal testo in modalità Modifica.");
+      return;
+    }
+    setFormulaPosition(position);
+    panelSet("Formula");
+  }
   function follow(e: React.MouseEvent) {
     const target = e.target as HTMLElement;
+    if (target.closest(".formula")) {
+      e.preventDefault();
+      return;
+    }
     const b = target.closest<HTMLElement>("button[data-target]");
     if (b) {
       jump(b.dataset.target!);
@@ -677,12 +742,47 @@ function App() {
           close={() => panelSet("")}
           library={lib}
         />
+      ) : panel === "Formula" && tab ? (
+        <Formula tab={tab} dark={dark} position={formulaPosition} close={() => {
+          setFormulaPosition(undefined);
+          panelSet("");
+          requestAnimationFrame(() => {
+            if (tab.mode !== "read") tab.view.focus();
+            else document.querySelector<HTMLElement>('.tools [aria-label="Formula"]')?.focus();
+          });
+        }} />
       ) : panel === "Mermaid" && tab ? (
         <Diagram tab={tab} close={() => panelSet("")} />
       ) : (
         panel && (
           <Panel
             panel={panel}
+            proofPreferences={proofPreferences}
+            startWithProof={tool === "proof"}
+            appearance={
+              <>
+                <h3>Aspetto</h3>
+                <label>
+                  <input type="checkbox" checked={dark} onChange={() => setDark(!dark)} />
+                  Tema scuro
+                </label>
+                <h3>Editor</h3>
+                <label>
+                  <input type="checkbox" checked={numbers} onChange={() => setNumbers(!numbers)} />
+                  Numeri di riga
+                </label>
+                <label>
+                  <input type="checkbox" checked={focus} onChange={() => setFocus(!focus)} />
+                  Focus
+                </label>
+                <label>
+                  <input type="checkbox" checked={typewriter} onChange={() => setTypewriter(!typewriter)} />
+                  Macchina da scrivere
+                </label>
+                <h3>Opzioni di lettura</h3>
+                {reading.controls}
+              </>
+            }
             tab={tab}
             entries={entries}
             files={lib?.files ?? []}
@@ -692,21 +792,14 @@ function App() {
             open={navigate}
             reset={reset}
             theme={theme}
+            hasCustomTheme={!!css}
           />
         )
       )}
       <header inert={!!panel}>
         <strong>
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="var(--accent)" />
-            <path
-              d="M7 23V9l6 8 6-8v14M25 10v12m-3-3 3 3 3-3"
-              stroke="white"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.3"
-            />
+            <use href="#mark3-logo" />
           </svg>
           Mark3
         </strong>
@@ -726,6 +819,10 @@ function App() {
         >
           <FileText />
           <span>Apri file</span>
+        </button>
+        <button popoverTarget="recents" aria-label="Recenti" title="Recenti">
+          <Clock3 />
+          <span>Recenti</span>
         </button>
         <button onClick={create} aria-label="Nuovo" title="Nuovo · Ctrl+N">
           <FilePlus2 />
@@ -781,6 +878,9 @@ function App() {
           <ArrowUpFromLine />
           <span>Esporta</span>
         </button>
+        <button title="Impostazioni" aria-label="Impostazioni" onClick={() => panelSet("Impostazioni")}>
+          <Settings />
+        </button>
         <button
           className="help-trigger"
           title="Guida e scorciatoie · F1"
@@ -799,13 +899,45 @@ function App() {
           <span>{dark ? "Tema chiaro" : "Tema scuro"}</span>
         </button>
       </header>
+      <div id="recents" popover="auto" inert={!!panel}
+        onBeforeToggle={(event) => {
+          if (event.newState === "open")
+            void window.mark3.recents().then(setRecents).catch((e) => setError(String(e)));
+        }}>
+        {[false, true].map((single) => {
+          const items = recents.filter((item) => item.single === single);
+          return (
+            <div key={String(single)}>
+              <h3>{single ? "File recenti" : "Repository recenti"}</h3>
+              {!items.length && <p>{single ? "Nessun file recente" : "Nessun repository recente"}</p>}
+              {items.map((item) => (
+                <div className="recent-row" key={item.path}>
+                  <button title={item.path} onClick={(event) => {
+                    event.currentTarget.closest<HTMLElement>("#recents")?.hidePopover();
+                    choose(single, item);
+                  }}>
+                    {single ? <FileText /> : <FolderOpen />}
+                    <span>{item.name}<small>{item.path}</small></span>
+                  </button>
+                  <button title="Rimuovi dai recenti" aria-label={"Rimuovi dai recenti " + item.name}
+                    onClick={() => void run(async () => {
+                      await window.mark3.removeRecent(single, item.path);
+                      setRecents(await window.mark3.recents());
+                    })}>
+                    <X />
+                  </button>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
       <aside inert={!!panel}>
         <div className="menu">
           {Object.entries({
             Grafo: Network,
             Organizza: FolderTree,
             Git: GitBranch,
-            Scrittura: SquarePen,
           }).map(([label, Icon]) => (
             <button key={label} onClick={() => panelSet(label)}>
               <Icon />
@@ -930,31 +1062,6 @@ function App() {
                 <span>Live</span>
               </button>
             </div>
-            <button
-              aria-pressed={focus}
-              onClick={() => {
-                setFocus(!focus);
-                if (mode === "read") switchMode("live");
-              }}
-              aria-label="Focus"
-              title="Focus"
-            >
-              <Focus />
-              <span>Focus</span>
-            </button>
-            <button
-              aria-pressed={typewriter}
-
-              onClick={() => {
-                setTypewriter(!typewriter);
-                if (mode === "read") switchMode("edit");
-              }}
-              aria-label="Macchina da scrivere"
-              title="Macchina da scrivere"
-            >
-              <Keyboard />
-              <span>Macchina da scrivere</span>
-            </button>
             <span className="tool-rule" />
             <button
               onClick={() =>
@@ -972,6 +1079,14 @@ function App() {
             >
               <Image />
               <span>Immagine</span>
+            </button>
+            <button
+              onClick={() => panelSet("Formula")}
+              aria-label="Formula"
+              title="Formula matematica"
+            >
+              <Sigma />
+              <span>Formula</span>
             </button>
             <button
               onClick={() => panelSet("Mermaid")}
@@ -1012,6 +1127,8 @@ function App() {
         {tab && mode !== "read" && (
           <Proof
             key={tab.key}
+            prefs={proofPreferences}
+            settings={() => panelSet("Impostazioni")}
             tab={tab}
             open={tool === "proof"}
             fix={ai}
@@ -1043,16 +1160,17 @@ function App() {
             {error} ×
           </button>
         )}
-        <div className={"workspace " + mode + (numbers ? "" : " hide-numbers")}>
-          {tab && <div ref={editor} className="source" />}
+        <div className={"workspace " + mode + (numbers ? "" : " hide-numbers")}
+          onDoubleClickCapture={editPreviewFormula}>
+          {tab && <div ref={editor} className="source" onDoubleClickCapture={editSourceFormula} />}
           {mode === "split" && <Divider pane="source" />}
           <section key={tab?.key}>
             {tab ? (
-              <article ref={article} onClick={follow} key={active} />
+              <article ref={article} style={reading.style} onClick={follow} key={active} />
             ) : (
               <div className="welcome">
                 <FolderOpen className="welcome-icon" />
-                <label>Mark3 / 1.6.0</label>
+                <label>Mark3 / 1.7.0</label>
                 <h1>
                   {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
                 </h1>
@@ -1085,14 +1203,6 @@ function App() {
         {tab && (
           <div className="editor-actions">
             <label>Editor</label>
-            <button
-              aria-label="Numeri di riga"
-              aria-pressed={numbers && mode !== "read"}
-              onClick={() => assist("numbers")}
-            >
-              <ListOrdered />
-              Numeri di riga
-            </button>
             <button onClick={() => assist("goto")} title="Ctrl+G">
               <CornerDownRight />
               Vai alla riga…

@@ -1,0 +1,63 @@
+.workspace .formula { cursor: pointer; user-select: none; }
+.workspace .formula:hover { background: var(--tint); border-radius: 4px; }
+.equation .bar { flex-wrap: wrap; margin: 14px 0 8px; }
+.equation .bar:first-child { margin-top: 0; }
+.equation select { max-width: 48%; }
+.equation small { color: var(--muted); font-size: 13px; }
+.equation-output, .equation-input {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: auto;
+}
+.equation-output {
+  display: grid;
+  align-content: center;
+  min-height: 120px;
+  max-height: 24vh;
+  background: var(--panel);
+  font-size: 21px;
+  text-align: center;
+  padding: 16px;
+}
+.equation-output [role="alert"] { color: var(--ink); font-size: 15px; }
+.equation-input { height: 110px; margin-bottom: 12px; }
+.equation-input:focus-within { border-color: var(--brand); }
+.equation-input .cm-content { padding: 10px; }
+.equation-keys { display: flex; flex-wrap: wrap; }
+.app .equation-keys button:not(.primary) {
+  flex: 1 0 34px;
+  font: 20px Cambria, serif;
+  padding: 6px;
+}
+.app .equation-keys[aria-label="Modelli"] button {
+  min-width: 69px;
+  padding-inline: 2px;
+}
+.equation-keys button small {
+  display: block;
+  margin-top: 3px;
+  font: 11px "Segoe UI", sans-serif;
+}
+.equation-input math-field {
+  display: flex;
+  align-items: center;
+  min-height: 100%;
+  padding: 8px;
+  border: none;
+  outline: none;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 25px;
+  --caret-color: var(--brand);
+  --selection-background-color: var(--tint);
+}
+.equation-input math-field::part(virtual-keyboard-toggle),
+.equation-input math-field::part(menu-toggle) { display: none; }
+.app .equation button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+@container (min-width:1050px) {
+  .app .tools button[aria-label="Formula"] span { display: inline; }
+}

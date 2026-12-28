@@ -58,7 +58,31 @@ async function test() {
       .click();
     await mark.waitFor({ state: "detached" });
     assert.ok((await source.innerText()).includes("Una casa."));
+    const settings = () => click("Impostazioni correttore");
+    const closeSettings = () => page.getByRole("dialog", { name: "Impostazioni" })
+      .getByRole("button", { name: "Chiudi", exact: true }).click();
     const lang = page.getByLabel("Lingua documento");
+    const english = page.getByRole("checkbox", { name: "English US" });
+    const caps = page.getByRole("checkbox", { name: "Ignora sigle maiuscole" });
+    await replace("Questa dashboard UI SDK casaa");
+    await page.locator(".proof").getByText("Riga 1 · casaa").waitFor();
+    assert.equal(await lang.count(), 0);
+    await click("Impostazioni");
+    assert.equal(await lang.locator("option:checked").innerText(), "Auto · Italiano");
+    assert.ok(await english.isChecked());
+    assert.ok(await caps.isChecked());
+    assert.deepEqual(await mark.allTextContents(), ["casaa"]);
+    await page.getByRole("combobox", { name: "Lingue per" }).selectOption("default");
+    await english.uncheck();
+    await closeSettings();
+    await mark.filter({ hasText: /^dashboard$/ }).waitFor();
+    await settings();
+    assert.ok(!(await english.isChecked()));
+    await english.check();
+    await mark.filter({ hasText: /^dashboard$/ }).waitFor({ state: "detached" });
+    await english.uncheck();
+    await closeSettings();
+    await mark.filter({ hasText: /^dashboard$/ }).waitFor();
     for (const [code, word] of Object.entries({
       "en-US": "house",
       "en-GB": "house",
@@ -67,13 +91,44 @@ async function test() {
       "es-ES": "casa",
       "it-IT": "casa",
     })) {
+      await settings();
       await lang.selectOption(code);
+      await closeSettings();
       await replace(word + " zzzqqq");
       await page.locator(".proof").getByText("Riga 1 · zzzqqq").waitFor();
       assert.equal(await mark.count(), 1);
     }
     await click("+ Repository");
     await page.locator(".proof").getByText("0 segnalazioni").waitFor();
+    await replace("Questa dashboard lookup workflow query zzzqqq casaa");
+    await mark.filter({ hasText: /^dashboard$/ }).waitFor();
+    await settings();
+    await english.check();
+    await page.locator(".proof").getByText("Riga 1 · casaa").waitFor();
+    assert.deepEqual(await mark.allTextContents(), ["casaa"]);
+    await page
+      .locator(".proof")
+      .getByRole("button", { name: "casa", exact: true })
+      .waitFor();
+    await click("Usa per repository");
+    await english.uncheck();
+    await mark.filter({ hasText: /^dashboard$/ }).waitFor();
+    await click("Ripristina lingue aggiuntive");
+    assert.ok(await english.isChecked());
+    await page.locator(".proof").getByText("Riga 1 · casaa").waitFor();
+    assert.deepEqual(await mark.allTextContents(), ["casaa"]);
+    await caps.uncheck();
+    await closeSettings();
+    await replace("UI SDK casaa ZzzXxx");
+    await mark.filter({ hasText: /^SDK$/ }).waitFor();
+    assert.deepEqual(await mark.allTextContents(), ["UI", "SDK", "casaa", "ZzzXxx"]);
+    await settings();
+    await caps.check();
+    await page.locator(".proof").getByText("Riga 1 · casaa").waitFor();
+    assert.deepEqual(await mark.allTextContents(), ["casaa", "ZzzXxx"]);
+    await caps.uncheck();
+    await closeSettings();
+    await mark.filter({ hasText: /^SDK$/ }).waitFor();
     await replace("Questa è una una prova.");
     const jar = path.resolve(
       process.env.MARK3_LT ||
@@ -86,7 +141,10 @@ async function test() {
           canceled: false,
         });
       }, jar);
+      await settings();
       await click("Configura LanguageTool");
+      await page.getByRole("button", { name: "Disattiva LanguageTool" }).waitFor();
+      await closeSettings();
       await click("Verifica grammatica");
       await page.locator(".grammar-error").waitFor();
       await page
@@ -94,7 +152,9 @@ async function test() {
         .getByRole("button", { name: "una", exact: true })
         .click();
       assert.equal(await source.innerText(), "Questa è una prova.");
+      await settings();
       await click("Disattiva LanguageTool");
+      await closeSettings();
       console.log("LanguageTool OK");
     }
     await click("Chiudi correttore");

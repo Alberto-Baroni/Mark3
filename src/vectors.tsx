@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, Database, MessagesSquare, ArrowUpRight } from "lucide-react";
 import type { Hit } from "../desktop/vectors";
-import type { Settings } from "../desktop/llm";
 import type { VectorReply } from "../desktop/vectorService";
-import { presets, settings } from "./ai";
+import { chatModel, vectorSettings } from "./modelSettings";
 import "./vectors.css";
 
 type Turn = {
@@ -14,25 +13,6 @@ type Turn = {
   model: string;
 };
 export type Conversation = Turn[];
-const keys = new Map<string, string>();
-function chatModel(profile: Settings["profile"]) {
-  return (
-    localStorage.getItem("vectors.chat." + profile) ?? settings(profile).model
-  );
-}
-function load(profile: Settings["profile"]) {
-  const original = settings(profile);
-  const base = localStorage.getItem("vectors.base." + profile) ?? original.base;
-  return {
-    profile,
-    base,
-    model:
-      localStorage.getItem("vectors.model." + profile) ??
-      (profile === "ollama" ? "qwen3-embedding:0.6b" : ""),
-    key:
-      keys.get(profile + base) ?? (original.base === base ? original.key : ""),
-  };
-}
 type Status = Exclude<VectorReply, { error: string }>;
 export function Vectors({
   active,
@@ -49,19 +29,13 @@ export function Vectors({
   turns: Conversation;
   setTurns: (value: Conversation) => void;
 }) {
-  const [cfg, configure] = useState(() => {
-    const profile = localStorage.getItem(
-      "vectors.profile",
-    ) as Settings["profile"];
-    return load(Object.hasOwn(presets, profile) ? profile : "ollama");
-  });
-  const [models, list] = useState<string[]>([]),
-    [stats, statsSet] = useState<Status>(),
+  const [cfg] = useState(() => vectorSettings());
+  const [stats, statsSet] = useState<Status>(),
     [progress, notify] = useState(""),
     [error, fail] = useState("");
   const [busy, wait] = useState(false),
     [question, ask] = useState("");
-  const [chat, setChat] = useState(() => chatModel(cfg.profile));
+  const [chat] = useState(() => chatModel(cfg.profile));
   const running = useRef(false),
     stopped = useRef(false);
   const log = useRef<HTMLDivElement>(null);
@@ -96,23 +70,13 @@ export function Vectors({
   useEffect(() => {
     log.current?.scrollTo(0, 0);
   }, [turns]);
-  function change(next: Settings) {
-    configure(next);
-    fail("");
-    notify("");
-    localStorage.setItem("vectors.profile", next.profile);
-    if (!/[@?#]/.test(next.base))
-      localStorage.setItem("vectors.base." + next.profile, next.base);
-    localStorage.setItem("vectors.model." + next.profile, next.model);
-    keys.set(next.profile + next.base, next.key);
-  }
   function cancel() {
     stopped.current = true;
     window.mark3.stopVectors();
     window.mark3.cancelLlm();
   }
   async function run(
-    action: "models" | "index" | "search" | "chat" | "clear",
+    action: "index" | "search" | "chat" | "clear",
     id?: string,
   ) {
     if (running.current) return;
@@ -129,19 +93,6 @@ export function Vectors({
     notify("Connessione…");
     fail("");
     try {
-      if (action === "models") {
-        const result = await window.mark3.llm(cfg);
-        if (result.error) throw Error(result.error);
-        const ids = result.models ?? [];
-        list(ids);
-        const embedding = ids.find((m) => /embed|bge-|e5-/i.test(m));
-        if (embedding && !ids.includes(cfg.model))
-          change({ ...cfg, model: embedding });
-        if (!chat)
-          setChat(ids.find((m) => !/embed|rerank|cloud/i.test(m)) || "");
-        notify(ids.length + " modelli disponibili");
-        return;
-      }
       const q = question.trim();
       const previous = chatHistory.slice(0, 2).reverse();
       const follow =
@@ -161,6 +112,7 @@ export function Vectors({
       if (stopped.current) return;
       statsSet(result);
       const warnings = [
+        result.warning,
         result.failed ? "File non leggibili · " + result.failed : "",
         result.stale
           ? "File da indicizzare o aggiornare · " + result.stale
@@ -170,7 +122,7 @@ export function Vectors({
         .join(" · ");
       if (action === "clear") {
         setTurns([]);
-        notify("Indice eliminato");
+        notify(["Indice eliminato", warnings].filter(Boolean).join(" · "));
         return;
       }
       if (action === "index") {
@@ -246,78 +198,11 @@ export function Vectors({
           <button onClick={close}>Chiudi</button>
         </div>
         <fieldset disabled={busy}>
-          <div className="vector-row">
-            <select
-              aria-label="Server embedding"
-              value={cfg.profile}
-              onChange={(e) => {
-                const p = e.target.value as Settings["profile"];
-                list([]);
-                change(load(p));
-                setChat(chatModel(p));
-              }}
-            >
-              {Object.entries(presets).map(([v, [label]]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label="URL embedding"
-              placeholder="URL base API"
-              value={cfg.base}
-              onChange={(e) => {
-                list([]);
-                setChat("");
-                change({ ...cfg, base: e.target.value, key: "", model: "" });
-              }}
-            />
-            <input
-              type="password"
-              autoComplete="off"
-              aria-label="Chiave embedding"
-              placeholder="Chiave facoltativa"
-              value={cfg.key}
-              onChange={(e) => change({ ...cfg, key: e.target.value })}
-            />
-            <button disabled={!cfg.base} onClick={() => run("models")}>
-              Carica modelli
-            </button>
-          </div>
-          <div className="vector-row">
-            <label>
-              Embedding
-              <input
-                aria-label="Modello embedding"
-                value={cfg.model}
-                list="available-embeddings"
-                placeholder="ID modello"
-                onChange={(e) => change({ ...cfg, model: e.target.value })}
-              />
-            </label>
-            <label>
-              Chat RAG
-              <input
-                aria-label="Modello chat"
-                value={chat}
-                list="available-embeddings"
-                placeholder="Facoltativo"
-                onChange={(e) => {
-                  setChat(e.target.value);
-                  localStorage.setItem(
-                    "vectors.chat." + cfg.profile,
-                    e.target.value,
-                  );
-                }}
-              />
-            </label>
-            <datalist id="available-embeddings">
-              {models.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </div>
+          <small className="model-summary">
+            {available
+              ? [cfg.model, chat && "Chat · " + chat, cfg.base].filter(Boolean).join(" · ")
+              : "Scegli server e modello in Impostazioni → Ricerca vettoriale."}
+          </small>
           <small>
             Indicizzazione dei file salvati. Il server selezionato riceve il
             testo dei file nuovi o modificati.

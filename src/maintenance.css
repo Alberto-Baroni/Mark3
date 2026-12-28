@@ -1,0 +1,52 @@
+.maintenance progress {
+  display: block;
+  width: 100%;
+  margin: 8px 0 4px;
+}
+.maintenance small, .maintenance p, .storage-counts {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.storage-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  padding: 14px 0;
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
+}
+.storage-counts b {
+  display: block;
+  font-size: 20px;
+  color: var(--ink);
+}
+.maintenance [role="alert"] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.index-manager h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.index-list {
+  max-height: 48vh;
+  overflow: auto;
+}
+.index-entry {
+  padding: 14px 6px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.index-entry .bar strong:last-child {
+  white-space: nowrap;
+}
+.index-confirm {
+  background: var(--tint);
+  padding: 10px;
+  border-radius: 8px;
+}
+.index-confirm p {
+  margin: 0 0 8px;
+}

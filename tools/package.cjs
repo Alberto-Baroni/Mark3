@@ -26,6 +26,12 @@ async function pack() {
     },
     outfile: "build/spell.cjs",
   });
+  require("esbuild").buildSync({
+    entryPoints: ["build/maintenance.js"],
+    bundle: true,
+    platform: "node",
+    outfile: "build/maintenance.cjs",
+  });
   fs.writeFileSync(
     dir + "/package.json",
     JSON.stringify({
@@ -76,6 +82,7 @@ async function pack() {
         deleteAppDataOnUninstall: false,
       },
       extraResources: [
+        { from: "build/maintenance.cjs", to: "maintenance.cjs" },
         { from: "build/spell.cjs", to: "spell.cjs" },
         { from: "build/renderer/dict", to: "dict" },
         { from: ".stage/NOTICES.txt", to: "NOTICES.txt" },

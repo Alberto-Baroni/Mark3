@@ -130,7 +130,7 @@ export async function png(svg: string) {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL();
 }
-async function typeset(el: HTMLElement) {
+export async function typeset(el: HTMLElement) {
   if (!math) {
     global.MathJax = {
       startup: { typeset: false },

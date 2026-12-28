@@ -1,4 +1,11 @@
 import { useState } from "react";
+import { Text } from "@codemirror/state";
+import { formulaItems, formulaMarkdown } from "./formula";
+import { typeset } from "./render";
+import { indexDocuments } from "./graph";
+import { checkSpelling } from "./proof";
+import { aiSettings, vectorSettings } from "./modelSettings";
+import type { useReading } from "./reading";
 import type { McpStatus, Command } from "../desktop/mcp";
 import type { DocumentTab } from "./editor";
 import type { Entry } from "../desktop/links";
@@ -80,7 +87,7 @@ export function McpPanel({
                   checked={write}
                   onChange={(e) => allow(e.target.checked)}
                 />{" "}
-                Consenti modifiche, salvataggio e creazione di file Markdown
+                Consenti modifiche ai file Markdown, salvataggio, creazione e modifica delle preferenze di lettura
               </label>
               <button
                 disabled={!library}
@@ -121,8 +128,18 @@ export async function execute(
   entries: Entry[],
   open: (id: string, mode?: Command["mode"]) => Promise<DocumentTab>,
   save: (t: DocumentTab) => Promise<boolean>,
+  reading: ReturnType<typeof useReading>,
+  theme: { dark: boolean; custom: boolean },
 ) {
   const { id, tool, offset = 0 } = cmd;
+  const widths = ["standard", "wide", "full"];
+  const preferences = (settings: typeof reading.settings) => ({
+    ...settings, width: widths[settings.width],
+  });
+  function page<T>(items: T[]) {
+    const end = offset + (cmd.limit ?? 50);
+    return { total: items.length, items: items.slice(offset, end), nextOffset: end < items.length ? end : null };
+  }
   const visible = tabs.filter(
     (t) => t.id && lib.files.includes(t.id) && !t.disposed,
   );
@@ -132,7 +149,40 @@ export async function execute(
       documents: lib.files.length,
       active: active && visible.includes(active) ? active.id : null,
       tabs: visible.map(summary),
+      reading: preferences(reading.settings),
+      theme,
+      profiles: { ai: aiSettings().profile, vectors: vectorSettings().profile },
     };
+  if (tool === "mark3_reading") {
+    const { width, zoom, font } = cmd;
+    if (!width && zoom === undefined && font === undefined)
+      throw Error("Indica almeno una preferenza di lettura");
+    return preferences(reading.update({
+      ...(width && { width: widths.indexOf(width) }),
+      ...(zoom && { zoom }), ...(font && { font }),
+    }));
+  }
+  if (tool === "mark3_recent") {
+    const files = new Set(lib.files);
+    const recent = await window.mark3.recents();
+    return { ids: recent.flatMap(r => r.single && r.id && files.has(r.id) ? [r.id] : []) };
+  }
+  if (tool === "mark3_vector_status") {
+    const result = await window.mark3.vectors({ action: "status", settings: vectorSettings() });
+    if ("error" in result) throw Error("Indice vettoriale non disponibile");
+    const { files, chunks, dimensions } = result;
+    return { files, chunks, dimensions };
+  }
+  if (tool === "mark3_graph") {
+    if (!entries.length && lib.files.length) throw Error("Indice non ancora disponibile");
+    const term = cmd.query?.trim().toLowerCase() ?? "";
+    const nodes = Array.from(indexDocuments(entries).values(), doc => ({
+      id: doc.id, incoming: doc.incoming.size, outgoing: doc.outgoing.size,
+      broken: doc.broken.length, isolated: !doc.incoming.size && !doc.outgoing.size,
+    }));
+    return page(nodes.filter(n => n.id.toLowerCase().includes(term) &&
+      (!cmd.filter || n[cmd.filter])));
+  }
   if (tool === "mark3_list") {
     const ids = cmd.query
       ? (await window.mark3.search(cmd.query)).filter((v) =>
@@ -159,16 +209,23 @@ export async function execute(
     };
   }
   const tab = visible.find((t) => t.id === id);
-  if (tool === "mark3_read") {
+  if (tool === "mark3_read" || tool === "mark3_formulas" || tool === "mark3_spell") {
     const text =
       tab?.text ??
       (await window.mark3.source(id))
         .replace(/^\uFEFF/, "")
         .replace(/\r\n?/g, "\n");
+    const snapshot = tab ? summary(tab) : { id, length: text.length };
+    if (tool === "mark3_formulas")
+      return { ...snapshot, ...page(formulaItems(tab?.view.state.doc ?? Text.of(text.split("\n")))) };
+    if (tool === "mark3_spell") {
+      const { issues, languages, ignoreCaps } = await checkSpelling(id, text);
+      return { ...snapshot, languages, ignoreCaps, ...page(issues) };
+    }
     if (offset > text.length) throw Error("Posizione oltre la fine del testo");
     const end = Math.min(text.length, offset + (cmd.limit ?? 50000));
     return {
-      ...(tab ? summary(tab) : { id, length: text.length }),
+      ...snapshot,
       offset,
       text: text.slice(offset, end),
       nextOffset: end < text.length ? end : null,
@@ -177,7 +234,7 @@ export async function execute(
   if (!tab) throw Error("Apri prima il documento con mark3_open");
   if (cmd.revision !== tab.revision)
     throw Error("Revisione superata. Rileggi la scheda prima di continuare.");
-  if (tool === "mark3_edit") {
+  if (tool === "mark3_edit" || tool === "mark3_formula") {
     const { from, to, text } = cmd;
     if (
       from === undefined ||
@@ -189,7 +246,19 @@ export async function execute(
       [from, to].some((n) => /[\uDC00-\uDFFF]/.test(tab.text[n] || ""))
     )
       throw Error("Intervallo non valido");
-    const insert = text.replace(/\r\n?/g, "\n");
+    let insert = text.replace(/\r\n?/g, "\n");
+    if (tool === "mark3_formula") {
+      const display = !!cmd.display;
+      if (insert.includes("$") || (!display && insert.includes("\n")))
+        throw Error("Formula senza delimitatori, su una sola riga se in linea");
+      const node = document.createElement("span");
+      node.dataset.display = String(display);
+      node.textContent = insert;
+      await typeset(node);
+      if (tab.disposed || cmd.revision !== tab.revision)
+        throw Error("Revisione superata. Rileggi la scheda prima di continuare.");
+      insert = formulaMarkdown(tab.text, from, to, insert, display);
+    }
     if (
       new TextEncoder().encode(
         tab.text.slice(0, from) + insert + tab.text.slice(to),

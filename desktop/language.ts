@@ -46,30 +46,33 @@ export function language(
   ipcMain.handle("proof-scope", () => session()?.root || "");
   ipcMain.handle(
     "spell",
-    (_, lang: string, words: string[], suggest: string) => {
-      const dict = dictionaries.get(lang);
+    (_, languages: string[], words: string[], suggest: string) => {
       if (
-        !dict ||
+        !Array.isArray(languages) ||
+        !languages.length ||
+        languages.length > dictionaries.size ||
+        new Set(languages).size !== languages.length ||
+        !languages.every((lang) => dictionaries.has(lang)) ||
         !Array.isArray(words) ||
         typeof suggest !== "string" ||
         suggest.length > 80 ||
         words.some((w) => typeof w !== "string" || w.length > 80)
       )
         throw Error("Parametri Hunspell non validi");
-      if (!worker || current !== lang) {
+      const key = languages.join(",");
+      if (!worker || current !== key) {
         stop(Error("Lingua cambiata"));
-        current = lang;
+        current = key;
+        const base = app.isPackaged
+          ? process.resourcesPath
+          : join(__dirname, "renderer");
         const w = (worker = new Worker(
           app.isPackaged
             ? join(process.resourcesPath, "spell.cjs")
             : join(__dirname, "hunspell.js"),
           {
-            workerData: join(
-              app.isPackaged
-                ? process.resourcesPath
-                : join(__dirname, "renderer"),
-              "dict",
-              dict,
+            workerData: languages.map((lang) =>
+              join(base, "dict", dictionaries.get(lang)!),
             ),
           },
         ));

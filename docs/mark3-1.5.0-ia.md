@@ -4,7 +4,7 @@ L’assistente è facoltativo e funziona senza il server MCP. Il modello viene e
 
 ## Configurazione
 
-Apri o crea un documento e scegli **Assistente IA**. Puoi usare gli stessi profili da **Mermaid → Genera con IA**.
+Apri **Impostazioni → Assistente IA** e scegli il profilo. La configurazione vale per la generazione di testo, le correzioni e **Mermaid → Genera con IA**. Puoi impostarla anche senza un documento aperto.
 
 | Profilo | URL base di esempio |
 | --- | --- |

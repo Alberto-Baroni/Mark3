@@ -43,13 +43,240 @@ function read(key: string) {
 function save(key: string, value: string) {
   localStorage.setItem("proof:" + key, value);
 }
+export function useProofPreferences(tab?: DocumentTab) {
+  const [scope, root] = useState<string>();
+  const [lt, configure] = useState(false);
+  const [busy, wait] = useState(false);
+  const [, update] = useState(0);
+  useEffect(() => {
+    let active = true;
+    window.mark3.proofScope().then((path) => {
+      if (active) root(path);
+    });
+    return () => { active = false; };
+  }, [tab]);
+  useEffect(() => {
+    window.mark3.grammarConfig().then(configure);
+  }, []);
+  return {
+    scope, lt, configure, busy, wait,
+    enabled: read("enabled") !== "off",
+    ignoreCaps: read("ignoreCaps") !== "off",
+    refresh: () => update((n) => n + 1),
+  };
+}
+export type ProofPreferences = ReturnType<typeof useProofPreferences>;
+
+function languageSettings(scope: string | undefined, tab?: Pick<DocumentTab, "text" | "id"> & { key?: string }) {
+  const repo = "repo:" + scope;
+  const doc = tab ? repo + "/" + (tab.id || tab.key) : "default";
+  const yaml = yamlLanguage(tab?.text ?? "");
+  const auto = Object.keys(names).find(
+    (k) => k.toLowerCase() === yaml || k.split("-")[0] === yaml,
+  );
+  const automatic = (tab && (auto || read(repo))) || read("default") || "it-IT";
+  const lang = read(doc) || automatic;
+  const extraKey = "proof:extra:" + doc;
+  const override = localStorage.getItem(extraKey);
+  const extra = override ??
+    (tab && localStorage.getItem("proof:extra:" + repo)) ??
+    localStorage.getItem("proof:extra:default") ??
+    (lang === "it-IT" ? "en-US" : "");
+  return { repo, doc, automatic, lang, extraKey, override, extra };
+}
+
+function selectedLanguages(lang: string, extra: string) {
+  const selected = new Set(extra.split(","));
+  return [lang, ...Object.keys(names).filter((k) => k !== lang && selected.has(k))];
+}
+
+function useLanguages(scope: string | undefined, tab?: DocumentTab) {
+  const settings = languageSettings(scope, tab);
+  const { lang, extra } = settings;
+  const languages = useMemo(() => selectedLanguages(lang, extra), [lang, extra]);
+  return { ...settings, languages };
+}
+
+async function spelling(text: string, languages: string[], repo: string, ignoreCaps: boolean) {
+  const masked = prose(text);
+  const known = new Set(
+    languages.flatMap((code) => [
+      ...read("personal:" + code).split("\n"),
+      ...read("words:" + repo + ":" + code).split("\n"),
+    ]),
+  );
+  const words: Issue[] = [];
+  for (const m of masked.matchAll(
+    /[\p{L}\p{M}]+(?:[''][\p{L}\p{M}]+)*/gu,
+  )) {
+    const word = m[0];
+    if (
+      word.length < 2 ||
+      word.length > 80 ||
+      (ignoreCaps && /^\p{Lu}{2,}$/u.test(word.normalize("NFC"))) ||
+      known.has(word.toLowerCase())
+    )
+      continue;
+    words.push({ word, from: m.index!, to: m.index! + word.length });
+  }
+  const bad = new Set(
+    await window.mark3.spell(languages, [
+      ...new Set(words.map((i) => i.word)),
+    ]),
+  );
+  return words.filter((i) => bad.has(i.word));
+}
+
+export async function checkSpelling(id: string, text: string) {
+  const { repo, lang, extra } = languageSettings(await window.mark3.proofScope(), { id, text });
+  const languages = selectedLanguages(lang, extra);
+  const ignoreCaps = read("ignoreCaps") !== "off";
+  return { languages, ignoreCaps, issues: await spelling(text, languages, repo, ignoreCaps) };
+}
+
+export function ProofSettings({ tab, prefs }: {
+  tab?: DocumentTab;
+  prefs: ProofPreferences;
+}) {
+  const { scope, enabled, ignoreCaps, refresh, lt, configure, busy, wait } = prefs;
+  const [defaults, setDefaults] = useState(!tab);
+  const [error, fail] = useState("");
+  const { repo, doc, automatic, lang, languages, extraKey, override } =
+    useLanguages(scope, defaults ? undefined : tab);
+  async function setup() {
+    wait(true);
+    fail("");
+    try {
+      configure(await window.mark3.grammarConfig(lt ? "disable" : "select"));
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="proof-settings" aria-label="Correttore">
+      <h3>Correttore</h3>
+      <div>
+        <label>
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={() => {
+              save("enabled", enabled ? "off" : "on");
+              refresh();
+            }}
+          />{" "}
+          Hunspell
+        </label>
+        <label title="Salta tutte le parole scritte interamente in maiuscolo, come UI e SDK">
+          <input
+            type="checkbox"
+            checked={ignoreCaps}
+            onChange={(e) => {
+              save("ignoreCaps", e.target.checked ? "on" : "off");
+              refresh();
+            }}
+          />{" "}
+          Ignora sigle maiuscole
+        </label>
+      </div>
+      <div>
+        {tab && (
+          <label>
+            Lingue per
+            <select value={defaults ? "default" : "doc"}
+              onChange={(e) => setDefaults(e.target.value === "default")}>
+              <option value="doc">Documento corrente</option>
+              <option value="default">Impostazioni predefinite</option>
+            </select>
+          </label>
+        )}
+        <span>Lingua principale</span>{" "}
+        <select
+          aria-label={defaults ? "Lingua predefinita" : "Lingua documento"}
+          title="Lingua principale per ortografia e grammatica"
+          value={defaults ? lang : read(doc)}
+          onChange={(e) => {
+            save(doc, e.target.value);
+            refresh();
+          }}
+        >
+          {!defaults && <option value="">
+            Auto · {names[automatic]}
+          </option>}
+          {Object.entries(names).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        {!defaults && scope && tab?.id && (
+          <button
+            onClick={() => {
+              save(repo, lang);
+              save("extra:" + repo, languages.slice(1).join(","));
+              refresh();
+            }}
+          >
+            Usa per repository
+          </button>
+        )}
+      </div>
+      <div role="group" aria-label="Altre lingue per l'ortografia">
+        Anche in
+        {Object.entries(names).map(([code, name]) =>
+          code === lang ? null : (
+            <label key={code}>
+              <input
+                type="checkbox"
+                checked={languages.includes(code)}
+                onChange={(e) => {
+                  const others = languages.slice(1);
+                  const next = e.target.checked
+                    ? [...others, code]
+                    : others.filter((k) => k !== code);
+                  localStorage.setItem(extraKey, next.join(","));
+                  refresh();
+                }}
+              />{" "}
+              {name}
+            </label>
+          ),
+        )}
+        {override !== null && (
+          <button
+            onClick={() => {
+              localStorage.removeItem(extraKey);
+              refresh();
+            }}
+          >
+            Ripristina lingue aggiuntive
+          </button>
+        )}
+      </div>
+      <div>
+        <button disabled={busy} onClick={setup}>
+          {lt ? "Disattiva" : "Configura"} LanguageTool
+        </button>
+        <small>La grammatica usa la lingua principale. Le modifiche si salvano subito.</small>
+      </div>
+      {error && <div role="alert">{error}</div>}
+    </section>
+  );
+}
+
 export function Proof({
+  prefs,
+  settings,
   fix,
   tab,
   open,
   show,
   close,
 }: {
+  prefs: ProofPreferences;
+  settings: () => void;
   tab: DocumentTab;
   fix: (f: import("./ai").Fix) => void;
   open: boolean;
@@ -58,33 +285,20 @@ export function Proof({
 }) {
   const text = tab.text,
     view = tab.view;
-  const [scope, root] = useState<string>(),
-    [rev, refresh] = useState(0);
+  const [rev, refresh] = useState(0);
   const [errors, spell] = useState<Issue[]>([]),
     [grammar, check] = useState<Issue[]>([]);
   const [ignored, ignore] = useState<string[]>([]),
     [once, skip] = useState<Issue[]>([]);
   const [index, select] = useState(0),
     [options, suggest] = useState<string[]>([]);
-  const [lt, configure] = useState(false),
-    [busy, wait] = useState(false),
-    [status, info] = useState(""),
+  const [status, info] = useState(""),
     [error, fail] = useState("");
-  const [enabled, toggle] = useState(read("enabled") !== "off");
-  const repo = "repo:" + scope,
-    doc = repo + "/" + (tab.id || tab.key);
-  const yaml = yamlLanguage(text);
-  const auto = Object.keys(names).find(
-    (k) => k.toLowerCase() === yaml || k.split("-")[0] === yaml,
-  );
-  const lang = read(doc) || auto || read(repo) || "it-IT";
+  const { scope, enabled, ignoreCaps, lt, busy, wait } = prefs;
+  const { repo, doc, automatic, lang, languages } = useLanguages(scope, tab);
   const personal = "personal:" + lang,
     local = "words:" + repo + ":" + lang;
 
-  useEffect(() => {
-    window.mark3.proofScope().then(root);
-    window.mark3.grammarConfig().then(configure);
-  }, []);
   useEffect(() => {
     let active = true;
     spell([]);
@@ -97,30 +311,9 @@ export function Proof({
     info("Controllo…");
     const timer = setTimeout(async () => {
       try {
-        const masked = prose(text);
-        const known = new Set(
-          (read(personal) + "\n" + read(local)).split("\n"),
-        );
-        const words: Issue[] = [];
-        for (const m of masked.matchAll(
-          /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu,
-        )) {
-          const word = m[0];
-          if (
-            word.length < 2 ||
-            word.length > 80 ||
-            known.has(word.toLowerCase())
-          )
-            continue;
-          words.push({ word, from: m.index!, to: m.index! + word.length });
-        }
-        const bad = new Set(
-          await window.mark3.spell(lang, [
-            ...new Set(words.map((i) => i.word)),
-          ]),
-        );
+        const issues = await spelling(text, languages, repo, ignoreCaps);
         if (active) {
-          spell(words.filter((i) => bad.has(i.word)));
+          spell(issues);
           info("");
         }
       } catch (e) {
@@ -134,7 +327,7 @@ export function Proof({
       active = false;
       clearTimeout(timer);
     };
-  }, [text, lang, scope, rev, enabled, doc]);
+  }, [text, languages, scope, rev, enabled, ignoreCaps, doc, lt]);
   const all = useMemo(
     () =>
       [...errors, ...grammar]
@@ -162,7 +355,7 @@ export function Proof({
       if (i.options) suggest(i.options);
       else
         window.mark3
-          .spell(lang, [], i.word)
+          .spell(languages, [], i.word)
           .then((v) => {
             if (active) suggest(v);
           })
@@ -173,7 +366,7 @@ export function Proof({
     return () => {
       active = false;
     };
-  }, [open, i, lang]);
+  }, [open, i, languages]);
   function go(n: number) {
     if (!all.length) return;
     const p = (n + all.length) % all.length;
@@ -208,7 +401,7 @@ export function Proof({
       const matches = await window.mark3.grammar(lang, masked);
       if (
         text !== tab.text ||
-        lang !== (read(doc) || auto || read(repo) || "it-IT") ||
+        lang !== (read(doc) || automatic) ||
         read("enabled") === "off"
       )
         return;
@@ -246,60 +439,8 @@ export function Proof({
   return (
     <div className="proof">
       <div>
-        <label>
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={() => {
-              save("enabled", enabled ? "off" : "on");
-              toggle(!enabled);
-            }}
-          />{" "}
-          Hunspell
-        </label>
-        <select
-          aria-label="Lingua documento"
-          value={read(doc)}
-          onChange={(e) => {
-            save(doc, e.target.value);
-            refresh(rev + 1);
-          }}
-        >
-          <option value="">
-            Auto · {names[auto || read(repo) || "it-IT"]}
-          </option>
-          {Object.entries(names).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        {scope && tab.id && (
-          <button
-            onClick={() => {
-              save(repo, lang);
-              refresh(rev + 1);
-            }}
-          >
-            Usa per repository
-          </button>
-        )}
-        <button
-          disabled={busy}
-          onClick={() =>
-            window.mark3
-              .grammarConfig(lt ? "disable" : "select")
-              .then((v) => {
-                configure(v);
-                check([]);
-                info("");
-                fail("");
-              })
-              .catch((e) => fail(String(e)))
-          }
-        >
-          {lt ? "Disattiva" : "Configura"} LanguageTool
-        </button>
+        <button onClick={settings}>Impostazioni correttore</button>
+        <span>{enabled ? languages.map((k) => names[k]).join(" + ") : "Hunspell disattivato"}</span>
         {lt && (
           <button disabled={busy || !enabled} onClick={verify}>
             {busy ? "Analisi…" : "Verifica grammatica"}
@@ -347,7 +488,7 @@ export function Proof({
                   from: doc.lineAt(i.from).from,
                   to: doc.lineAt(i.to).to,
                   reason:
-                    lang +
+                    languages.join(", ") +
                     " · " +
                     (i.message || "Controlla l’ortografia di " + i.word),
                 });

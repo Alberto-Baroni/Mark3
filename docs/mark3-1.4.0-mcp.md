@@ -1,4 +1,4 @@
-# Mark3 1.4.0 · Collegare un agente MCP
+# Mark3 · Collegare un agente MCP
 
 Il server è integrato in Mark3. Al primo avvio è spento. Serve un client MCP locale che supporti Streamable HTTP e l’intestazione Authorization. La versione Windows include il server e non richiede un’installazione separata di Node.
 
@@ -26,6 +26,17 @@ Il server ascolta soltanto su `127.0.0.1` con una porta assegnata dal sistema. A
 | `mark3_create` | Solo in scrittura su un repository. Crea subito su disco e apre un file .md o .markdown in una cartella esistente. Rifiuta file esistenti, percorsi esterni e cartelle nascoste. |
 | `mark3_edit` | Solo in scrittura. Modifica il testo di una scheda aperta. È possibile annullare con Ctrl+Z. |
 | `mark3_save` | Solo in scrittura. Salva l’intera scheda, incluse eventuali modifiche dell’utente, con controllo dei conflitti sul disco. |
+| `mark3_graph` | Elenca i documenti indicizzati con conteggi dei link entranti, uscenti e interrotti. Usa `query` per cercare nel percorso e `filter` con `isolated` o `broken`. Per i singoli collegamenti usa `mark3_links`. |
+| `mark3_recent` | Elenca solo gli ID dei file recenti della libreria attiva, dal più recente. Esclude percorsi assoluti e altri repository. |
+| `mark3_spell` | Controlla su richiesta il testo di `id` con Hunspell, anche nelle bozze. Rispetta lingue, dizionari personali e preferenza sulle sigle. Non avvia LanguageTool. |
+| `mark3_formulas` | Cerca le formule in `id`, anche nelle bozze. Restituisce riga, LaTeX, modalità e intervallo comprensivo dei delimitatori. |
+| `mark3_formula` | Solo in scrittura. Usa gli stessi campi di `mark3_edit` con LaTeX senza delimitatori in `text` (massimo 10.000 unità UTF-16). Imposta `display: true` per un blocco. Verifica con MathJax e lascia la modifica da salvare. |
+| `mark3_reading` | Solo in scrittura. Aggiorna una o più preferenze persistenti per tutti i documenti. Accetta `width` (`standard`, `wide`, `full`), `zoom` (50–200, passi di 5) e `font` (12–32 px). |
+| `mark3_vector_status` | Riporta file, frammenti e dimensioni dell’indice del profilo corrente senza chiamare il modello. |
+
+`mark3_status` mostra anche le preferenze di lettura, lo stato del tema e i tipi di profilo IA e vettoriale. Non restituisce CSS, indirizzi dei servizi o chiavi.
+
+Grafo, formule e ortografia restituiscono `items`, `total` e `nextOffset`. Passa `nextOffset` come `offset` fino a quando vale `null`. Il parametro `limit` conta gli elementi (50 di default, massimo 200).
 
 ### Esempi di richieste all’agente
 

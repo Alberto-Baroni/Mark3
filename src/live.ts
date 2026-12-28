@@ -54,10 +54,12 @@ class Block extends WidgetType {
     const div = document.createElement("div");
     div.className = "live-block" + (this.faded ? " faded" : "");
     div.innerHTML = markup(this.raw);
+    div.dataset.length = String(this.raw.length);
     void enrich(div, this.id, this.key).then(() => view.requestMeasure());
     div.onmousedown = (e) => {
       if ((e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
+      if ((e.target as Element).closest(".formula")) return;
       const anchor = view.posAtDOM(div);
       view.dispatch({ selection: { anchor } });
       view.focus();

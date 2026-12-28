@@ -1,11 +1,18 @@
 import { X, ArrowUpFromLine } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
+import { Graph } from "./graph";
+import { Maintenance } from "./maintenance";
+import { ModelSettings } from "./modelSettings";
+import { ProofSettings, type ProofPreferences } from "./proof";
 import type { DocumentTab } from "./editor";
 import type { Entry, Publication } from "../desktop/links";
 import { publish } from "./export";
 import { FileHistory } from "./history";
 
 type Props = {
+  proofPreferences: ProofPreferences;
+  appearance: React.ReactNode;
+  startWithProof: boolean;
   panel: string;
   entries: Entry[];
   tab?: DocumentTab;
@@ -16,97 +23,12 @@ type Props = {
   open: (id: string) => void;
   reset: (id?: string) => Promise<void>;
   theme: (css: string) => void;
+  hasCustomTheme: boolean;
 };
-function Graph({
-  entries,
-  active,
-  open,
-}: {
-  entries: Entry[];
-  active: string;
-  open: (id: string) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [local, set] = useState(false);
-  useEffect(() => {
-    let disposed = false,
-      dispose = () => {};
-    import("cytoscape").then(({ default: cy }) => {
-      if (disposed || !ref.current) return;
-      const near = entries.find((e) => e.id === active)?.links;
-      const nodes = entries.filter(
-        (e) =>
-          !local ||
-          e.id === active ||
-          e.links.includes(active) ||
-          near?.includes(e.id),
-      );
-      const graph = cy({
-        container: ref.current,
-        elements: [
-          ...nodes.map((e) => ({
-            data: { id: e.id, label: e.id },
-            classes: e.broken.length ? "broken" : e.id === active ? "here" : "",
-          })),
-          ...nodes.flatMap((e) =>
-            e.links
-              .filter((t) => nodes.some((n) => n.id === t))
-              .map((t) => ({ data: { source: e.id, target: t } })),
-          ),
-        ],
-        style: [
-          {
-            selector: "node",
-            style: {
-              label: "data(label)",
-              "font-size": 12,
-              "background-color": "#3868bc",
-            },
-          },
-          { selector: ".broken", style: { "background-color": "#ce572a" } },
-          { selector: ".here", style: { "background-color": "#168263" } },
-          {
-            selector: "edge",
-            style: {
-              "curve-style": "bezier",
-              "target-arrow-shape": "triangle",
-              width: 1.6,
-            },
-          },
-        ],
-        layout: { name: "circle", padding: 60 },
-      });
-      graph.on("tap", "node", (e) => open(e.target.id()));
-      dispose = () => {
-        graph.destroy();
-      };
-    });
-    return () => {
-      disposed = true;
-      dispose();
-    };
-  }, [local, entries, active]);
-  return (
-    <>
-      <button aria-pressed={local} onClick={() => set(!local)}>
-        {local ? "Mostra tutto" : "Solo vicini"}
-      </button>{" "}
-      Rosso · riferimenti interrotti
-      <div className="graph" ref={ref} />
-      {entries.map((e) => (
-        <div key={e.id}>
-          <button onClick={() => open(e.id)}>{e.id}</button>
-          {!e.links.length &&
-            !entries.some((x) => x.links.includes(e.id)) &&
-            "Isolato "}
-          {e.warning}
-          {e.broken.join(", ")}
-        </div>
-      ))}
-    </>
-  );
-}
 export function Panel({
+  proofPreferences,
+  appearance,
+  startWithProof,
   panel,
   entries,
   tab,
@@ -117,7 +39,9 @@ export function Panel({
   open,
   reset,
   theme,
+  hasCustomTheme,
 }: Props) {
+  const [category, selectCategory] = useState(startWithProof ? "Correttore" : "Aspetto ed editor");
   const [info, setInfo] = useState(""),
     [busy, wait] = useState(false),
     [value, set] = useState("");
@@ -175,6 +99,65 @@ export function Panel({
           </button>
         </div>
         <fieldset disabled={busy}>
+          {panel === "Impostazioni" && (
+            <div className="preferences">
+              <div role="group" aria-label="Sezioni impostazioni">
+                {["Aspetto ed editor", "Correttore", "Assistente IA", "Ricerca vettoriale", "Archiviazione"].map((item) => (
+                  <button
+                    key={item}
+                    aria-pressed={category === item}
+                    onClick={() => {
+                      selectCategory(item);
+                      setInfo("");
+                    }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              {category === "Aspetto ed editor" && (
+                <>
+                  {appearance}
+                  <h3>Tema CSS locale</h3>
+                  <small>
+                    {hasCustomTheme
+                      ? "Tema personalizzato attivo. Ricarica il CSS se modifichi il file. Per rimuoverlo premi Maiusc+Esc."
+                      : "Mark3 salva una copia del CSS e la applica anche ai prossimi avvii."}
+                  </small>
+                  <div>
+                    <button
+                      onClick={() =>
+                        run(async () => {
+                          const css = await window.mark3.css();
+                          if (css) {
+                            theme(css);
+                            return "Tema applicato e salvato";
+                          }
+                        })
+                      }
+                    >
+                      Carica CSS
+                    </button>
+                    <button
+                      disabled={!hasCustomTheme}
+                      onClick={() => {
+                        theme("");
+                        setInfo("Tema ripristinato");
+                      }}
+                    >
+                      Ripristina tema
+                    </button>
+                  </div>
+                </>
+              )}
+              {category === "Correttore" && (
+                <ProofSettings tab={tab} prefs={proofPreferences} />
+              )}
+              {category === "Assistente IA" && <ModelSettings service="ai" />}
+              {category === "Ricerca vettoriale" && <ModelSettings service="vectors" />}
+              {category === "Archiviazione" && <Maintenance />}
+            </div>
+          )}
           {panel === "Grafo" && (
             <Graph entries={entries} active={active} open={open} />
           )}
@@ -249,36 +232,6 @@ export function Panel({
               </button>
               <button onClick={() => run(() => change("undo"))}>
                 Ripristina ultima operazione
-              </button>
-            </>
-          )}
-          {panel === "Scrittura" && (
-            <>
-              <p>
-                I temi CSS locali si applicano all’interfaccia durante la
-                sessione. Usa Esc per uscire dal pannello e Maiusc+Esc per
-                rimuovere il CSS.
-              </p>
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const css = await window.mark3.css();
-                    if (css) {
-                      theme(css);
-                      return "Anteprima applicata";
-                    }
-                  })
-                }
-              >
-                Carica CSS
-              </button>
-              <button
-                onClick={() => {
-                  theme("");
-                  setInfo("Tema ripristinato");
-                }}
-              >
-                Ripristina tema
               </button>
             </>
           )}
