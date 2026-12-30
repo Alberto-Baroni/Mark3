@@ -1,0 +1,125 @@
+name: Windows build and signing
+on:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request SignPath approval for a stable version tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    outputs:
+      artifact: ${{ steps.installer.outputs.artifact-id }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.13.0'
+          package-manager-cache: false
+      - name: Validate version and release tag
+        id: meta
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable version' }
+          if (($env:GITHUB_REF_TYPE -eq 'tag' -or '${{ inputs.sign }}' -eq 'true') -and $env:GITHUB_REF -ne "refs/tags/$v") {
+            throw 'Select the tag matching package.json'
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Build unsigned Windows packages with license checks
+        if: github.event_name != 'pull_request'
+        run: node tools/package.cjs --preview
+      - name: Check installer metadata
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          $file = Get-Item "release/preview-$env:VERSION/Mark3-Setup-$env:VERSION.exe"
+          $info = $file.VersionInfo
+          if ($info.ProductName -cne 'Mark3' -or $info.ProductVersion -cne $env:VERSION -or $info.FileVersion -cne $env:VERSION) {
+            throw 'Unexpected installer metadata'
+          }
+          Get-FileHash $file.FullName -Algorithm SHA256 | Format-List
+      - name: Upload only the NSIS installer for signing
+        if: github.event_name != 'pull_request'
+        id: installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mark3-unsigned-installer
+          path: release/preview-${{ steps.meta.outputs.version }}/Mark3-Setup-${{ steps.meta.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload portable package separately
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mark3-portable
+          path: release/preview-${{ steps.meta.outputs.version }}/Mark3-${{ steps.meta.outputs.version }}-win.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  sign:
+    needs: build
+    if: github.repository == 'Alberto-Baroni/Mark3' && github.event_name == 'workflow_dispatch' && inputs.sign && github.ref_type == 'tag' && github.ref_name == needs.build.outputs.version
+    runs-on: windows-2025
+    environment: signpath
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Submit for manual approval
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact }}
+          parameters: |
+            version: ${{ toJSON(needs.build.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Verify the returned installer
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $file = Get-Item "signed/Mark3-Setup-$env:VERSION.exe"
+          $sig = Get-AuthenticodeSignature -LiteralPath $file.FullName
+          $info = $file.VersionInfo
+          if ($sig.Status -ne 'Valid' -or $sig.SignatureType -ne 'Authenticode' -or
+              $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation' -or
+              $info.ProductName -cne 'Mark3' -or $info.ProductVersion -cne $env:VERSION -or
+              $info.FileVersion -cne $env:VERSION) { throw 'Invalid installer signature or metadata' }
+          Get-FileHash $file.FullName -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mark3-signed-installer
+          path: signed/Mark3-Setup-${{ needs.build.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
