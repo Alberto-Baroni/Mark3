@@ -12,6 +12,15 @@ export type UpdateState = {
 };
 export type UpdateAction = "status" | "folder" | "github" | "toggle" | "check" | "download" | "install";
 
+export function updateRequest(): typeof fetch {
+  const updates = session.fromPartition("mark3-updates");
+  // Electron can leave Response.url empty. Enforce HTTPS on every redirect too.
+  updates.webRequest.onBeforeRequest(({ url }, done) => {
+    done({ cancel: !url.startsWith("https://") });
+  });
+  return (url, init) => updates.fetch(String(url), init);
+}
+
 export async function setupUpdates(win: BrowserWindow) {
   const profile = app.getPath("userData");
   const config = join(profile, "updates.json");
@@ -36,8 +45,8 @@ export async function setupUpdates(win: BrowserWindow) {
   function send() {
     if (!win.isDestroyed()) win.webContents.send("update-state", state);
   }
-  const read = () => source(state.folder, (url, init) =>
-    session.fromPartition("mark3-updates").fetch(String(url), init));
+  const request = updateRequest();
+  const read = () => source(state.folder, request);
   async function run(action: UpdateAction) {
     if (busy || action === "status") return state;
     busy = true;

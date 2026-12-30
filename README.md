@@ -48,9 +48,9 @@ Editing, spelling and full-text search work offline. Mark3 does not download mod
 
 ## Updates and signatures
 
-Installed copies from 1.9.0 onward can check **Help → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. For portable installations, extract the new ZIP manually.
+Installed copies from 1.9.0 onward can check **Help → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
 
-Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. Release 1.9.1 also includes detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher because this release does not have an Authenticode signature.
+Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. Release 1.9.2 also includes detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher because this release does not have an Authenticode signature.
 
 See [Code signing policy](CODE_SIGNING.md), [verify a download](#publishing-a-signed-release) and [uninstall or remove local data](PRIVACY.md#control-and-deletion).
 
@@ -78,7 +78,7 @@ The first packaging run downloads [pinned third-party materials](tools/third-par
 To verify the EXE or ZIP, download the matching `.sig` file into the same folder. From a trusted checkout after `npm run build`, run the command below with your download path. It prints `Signature OK` on success.
 
 ```powershell
-node -e "const fs=require('node:fs'),f=process.argv[1];if(!require('node:crypto').verify(null,fs.readFileSync(f),require('./build/updates.js').publicKey,fs.readFileSync(f+'.sig')))throw Error('Invalid signature');console.log('Signature OK')" .\release\Mark3-Setup-1.9.1.exe
+node -e "const fs=require('node:fs'),f=process.argv[1];if(!require('node:crypto').verify(null,fs.readFileSync(f),require('./build/updates.js').publicKey,fs.readFileSync(f+'.sig')))throw Error('Invalid signature');console.log('Signature OK')" .\release\Mark3-Setup-1.9.2.exe
 ```
 
 Maintainers should follow the [release checklist](docs/windows-release.md) before publishing any binaries.

@@ -45,7 +45,7 @@ async function test() {
           session.fromPartition("mark3-updates").fetch = async url => {
             if (url !== "https://github.com/Alberto-Baroni/Mark3/releases/latest/download/mark3-update.json")
               throw Error("URL inatteso");
-            return { ok: true, url, body: new Response(text).body };
+            return new Response(text);
           };
         }, manifest);
         await click("GitHub Releases");

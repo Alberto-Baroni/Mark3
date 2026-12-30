@@ -42,8 +42,11 @@ export function source(folder: string, request: typeof fetch): Source {
   return async (name, signal) => {
     if (folder) return createReadStream(join(folder, name), { signal });
     const res = await request(github + name, { signal, credentials: "omit", cache: "no-store" });
-    if (!res.ok || !res.body || !res.url.startsWith("https://"))
+    if (!res.ok)
       throw Error("GitHub Releases non disponibile (HTTP " + res.status + "). Verifica che il rilascio sia pubblico.");
+    if (res.url && !res.url.startsWith("https://"))
+      throw Error("Aggiornamento bloccato. È richiesta una connessione HTTPS.");
+    if (!res.body) throw Error("Risposta di GitHub Releases senza contenuto.");
     return res.body as unknown as AsyncIterable<Uint8Array>;
   };
 }

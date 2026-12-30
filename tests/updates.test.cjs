@@ -38,6 +38,14 @@ test("GitHub Releases, assenza del file e limiti del manifest", async () => {
   await assert.rejects(check(async () => [Buffer.alloc(65537)], signal), /troppo grande/);
 });
 
+test("Electron può omettere l'URL anche con HTTP 200", async () => {
+  const read = source("", async () => new Response(JSON.stringify(info)));
+  await assert.rejects(check(read, signal), /Firma del rilascio non valida/);
+  await assert.rejects(check(source("", async () => new Response(null)), signal), /senza contenuto/);
+  const insecure = source("", async () => ({ ok: true, url: "http://example.org/file", body: [bytes] }));
+  await assert.rejects(check(insecure, signal), /HTTPS/);
+});
+
 test("Download da GitHub e cartella sincronizzata, file incompleti o sostituiti", async (t) => {
   const dir = await fs.mkdtemp(path.resolve(".test-updates-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
@@ -59,7 +67,7 @@ test("Download da GitHub e cartella sincronizzata, file incompleti o sostituiti"
   await assert.rejects(verifyFile(dest, info));
   const online = source("", async url => {
     assert.equal(url, github + filename(info.version));
-    return { ok: true, url, body: new Response(bytes).body };
+    return new Response(bytes);
   });
   await download(online, info, dest + "2", signal, () => {});
   await verifyFile(dest + "2", info);
