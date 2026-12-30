@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { setImmediate as pause } from "node:timers/promises";
@@ -74,7 +75,7 @@ export function passages(id: string, text: string) {
 function unit(values: number[]) {
   const norm = Math.sqrt(values.reduce((sum, n) => sum + n * n, 0));
   if (!norm || !Number.isFinite(norm))
-    throw Error("Il modello ha restituito un vettore non valido.");
+    throw Error(ui("Il modello ha restituito un vettore non valido."));
   return Float32Array.from(values, (n) => n / norm);
 }
 type Row = { id: string; hash: string };
@@ -140,7 +141,7 @@ export class VectorIndex {
   ) {
     const library = s.single ? s.library : await scan(s.root);
     if (id && !library.files.includes(id))
-      throw Error("Documento non disponibile nella libreria.");
+      throw Error(ui("Documento non disponibile nella libreria."));
     const ids = id ? [id] : library.files;
     const stored = new Map(
       (
@@ -159,7 +160,7 @@ export class VectorIndex {
       const v = unit(values);
       if (dim && v.length !== dim)
         throw Error(
-          "Dimensione del modello cambiata. Cancella e ricrea l’indice.",
+          ui("Dimensione del modello cambiata. Cancella e ricrea l’indice."),
         );
       dim = v.length;
       return v;
@@ -168,7 +169,7 @@ export class VectorIndex {
     let q: Float32Array | undefined;
     if (mode === "search") {
       if (!this.status().chunks)
-        throw Error("Crea prima gli embedding per questo modello.");
+        throw Error(ui("Crea prima gli embedding per questo modello."));
       q = validate((await embed([question]))[0]);
     }
     const select = this.db.prepare(
@@ -179,7 +180,7 @@ export class VectorIndex {
       signal.throwIfAborted();
       if (i % 20 === 0)
         progress(
-          (mode === "index" ? "Indicizzazione" : "Ricerca") +
+          (mode === "index" ? ui("Indicizzazione") : ui("Ricerca")) +
             " · " +
             (i + 1) +
             " / " +
@@ -224,7 +225,7 @@ export class VectorIndex {
             ),
           );
           if (vector.length !== q.length)
-            throw Error("Dimensioni non compatibili. Ricrea l’indice.");
+            throw Error(ui("Dimensioni non compatibili. Ricrea l’indice."));
           let score = 0;
           for (let k = 0; k < vector.length; k++) score += vector[k] * q[k];
           const start = Number(row.start),
@@ -236,7 +237,7 @@ export class VectorIndex {
               end,
               text: source.slice(start, end),
               score,
-              heading: "Righe " + line(start) + "–" + line(end - 1),
+              heading: ui("Righe ") + line(start) + "–" + line(end - 1),
             });
             hits.sort((a, b) => b.score - a.score);
             if (hits.length > 30) hits.pop();
@@ -272,7 +273,7 @@ export class VectorIndex {
           ),
         );
         if (values.length !== batch.length)
-          throw Error("Risposta incompleta dal modello.");
+          throw Error(ui("Risposta incompleta dal modello."));
         vectors.push(...values.map(validate));
       }
       signal.throwIfAborted();

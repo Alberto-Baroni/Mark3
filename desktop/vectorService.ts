@@ -1,3 +1,4 @@
+import { ui, language } from "./locale";
 import { app, BrowserWindow, ipcMain } from "electron";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
@@ -42,10 +43,10 @@ function runMaintenance(path: string, active: string, operation: Operation, labe
   return new Promise<Report>((resolve, reject) => {
     const worker = new Worker(app.isPackaged
       ? join(process.resourcesPath, "maintenance.cjs")
-      : join(__dirname, "maintenance.js"), { workerData: { path, active, operation, label } });
+      : join(__dirname, "maintenance.js"), { workerData: { path, active, operation, label, language } });
     worker.once("message", resolve);
     worker.once("error", reject);
-    worker.once("exit", () => reject(Error("Manutenzione interrotta.")));
+    worker.once("exit", () => reject(Error(ui("Manutenzione interrotta."))));
   });
 }
 export type VectorReply =
@@ -67,7 +68,7 @@ export function setupVectors(
   let job: AbortController | undefined;
   const path = join(app.getPath("userData"), "vectors.sqlite");
   ipcMain.handle("maintenance", async (_, input: unknown) => {
-    if (job) throw Error("Operazione in corso.");
+    if (job) throw Error(ui("Operazione in corso."));
     const { settings, operation } = maintenance.parse(input);
     const s = session();
     const active = s && settings?.model ? scopeFor(s, settings) : "";
@@ -85,15 +86,15 @@ export function setupVectors(
   ipcMain.on("vector-cancel", cancel);
   ipcMain.handle("vectors", async (_, input: unknown): Promise<VectorReply> => {
     const s = session();
-    if (!s) return { error: "Apri un repository." };
-    if (job) return { error: "Operazione in corso." };
+    if (!s) return { error: ui("Apri un repository.") };
+    if (job) return { error: ui("Operazione in corso.") };
     const parsed = schema.safeParse(input);
     if (!parsed.success)
-      return { error: "Verifica le impostazioni del modello." };
+      return { error: ui("Verifica le impostazioni del modello.") };
     const { action, settings, id, question } = parsed.data;
-    if (!settings.model) return { error: "Indica un modello di embedding." };
+    if (!settings.model) return { error: ui("Indica un modello di embedding.") };
     if (action === "search" && !question)
-      return { error: "Scrivi una domanda." };
+      return { error: ui("Scrivi una domanda.") };
     const scope = scopeFor(s, settings);
     const controller = (job = new AbortController());
     let db: DatabaseSync | undefined;
@@ -127,23 +128,23 @@ export function setupVectors(
         const report = await runMaintenance(path, scope, { action: "auto" });
         const warning = [
           report.warning,
-          report.over ? "Database oltre il limite di " + report.policy.mb + " MB." : "",
+          report.over ? ui("Database oltre il limite di ") + report.policy.mb + " MB." : "",
         ].filter(Boolean).join(" ");
         return { ...result, warning };
       } catch (error) {
-        return { ...result, warning: "Manutenzione incompleta. " + String(error) };
+        return { ...result, warning: ui("Manutenzione incompleta. ") + String(error) };
       }
     } catch (e) {
       if (controller.signal.aborted)
         return {
           error:
             controller.signal.reason === "timeout"
-              ? "Il modello non ha risposto entro 3 minuti."
-              : "Operazione interrotta. I documenti completati restano indicizzati.",
+              ? ui("Il modello non ha risposto entro 3 minuti.")
+              : ui("Operazione interrotta. I documenti completati restano indicizzati."),
         };
       return {
         error:
-          e instanceof Error ? e.message : "Errore nell’indice vettoriale.",
+          e instanceof Error ? e.message : ui("Errore nell’indice vettoriale."),
       };
     } finally {
       db?.close();

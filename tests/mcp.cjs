@@ -2,7 +2,7 @@ const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const {
   StreamableHTTPClientTransport,
 } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -15,7 +15,7 @@ async function test() {
   await fs.writeFile(path.join(sample, "Servizi.md"), "# API");
   await fs.writeFile(path.join(sample, "Math.md"), "SDK workflow qzxqzxqzx $x$ `$skip$`\n\n$$\ny\n$$");
   const profile = "--user-data-dir=" + path.join(dir, "profile");
-  const app = await _electron.launch(
+  const app = await launchItalian(
     process.argv[2]
       ? { executablePath: path.resolve(process.argv[2]), args: [profile] }
       : { args: [".", profile] },

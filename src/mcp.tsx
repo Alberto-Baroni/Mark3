@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useState } from "react";
 import { Text } from "@codemirror/state";
 import { formulaItems, formulaMarkdown } from "./formula";
@@ -32,7 +33,7 @@ export function McpPanel({
       set(next);
       notice(
         action.startsWith("copy")
-          ? "Configurazione copiata con il token di sessione. Conservala in un file privato."
+          ? ui("Configurazione copiata con il token di sessione. Conservala in un file privato.")
           : "",
       );
     } catch (e) {
@@ -47,37 +48,35 @@ export function McpPanel({
         className="panel mcp"
         role="dialog"
         aria-modal="true"
-        aria-label="Server MCP"
+        aria-label={ui("Server MCP")}
       >
         <div className="bar">
-          <h2>Server MCP</h2>
+          <h2>{ui("Server MCP")}</h2>
           <button autoFocus onClick={close}>
-            Chiudi
+            {ui("Chiudi")}
           </button>
         </div>
         <p>
           {library
-            ? "Accesso locale · " + library.name
-            : "Apri un repository o un file per avviare il server."}
+            ? ui("Accesso locale · ") + library.name
+            : ui("Apri un repository o un file per avviare il server.")}
         </p>
         <p>
-          Un agente con il token può leggere i documenti della libreria, incluse
-          le modifiche non salvate, e aprire schede. Usa solo agenti fidati. Un
-          agente cloud potrebbe inviare i contenuti al proprio servizio.
+          {ui("Un agente con il token può leggere i documenti della libreria, incluse le modifiche non salvate, e aprire schede. Usa solo agenti fidati. Un agente cloud potrebbe inviare i contenuti al proprio servizio.")}
         </p>
         <fieldset disabled={busy}>
           {status ? (
             <>
               <strong>
-                {status.write ? "Lettura e scrittura" : "Sola lettura"} ·
+                {status.write ? ui("Lettura e scrittura") : ui("Sola lettura")} ·
                 Streamable HTTP
               </strong>
               <pre>{status.url}</pre>
               <button onClick={() => control("copy-codex")}>
-                Copia per Codex
+                {ui("Copia per Codex")}
               </button>
-              <button onClick={() => control("copy-json")}>Copia JSON</button>
-              <button onClick={() => control("stop")}>Arresta MCP</button>
+              <button onClick={() => control("copy-json")}>{ui("Copia JSON")}</button>
+              <button onClick={() => control("stop")}>{ui("Arresta MCP")}</button>
             </>
           ) : (
             <>
@@ -87,23 +86,21 @@ export function McpPanel({
                   checked={write}
                   onChange={(e) => allow(e.target.checked)}
                 />{" "}
-                Consenti modifiche ai file Markdown, salvataggio, creazione e modifica delle preferenze di lettura
+                {ui("Consenti modifiche ai file Markdown, salvataggio, creazione e modifica delle preferenze di lettura")}
               </label>
               <button
                 disabled={!library}
                 className="primary"
                 onClick={() => control("start")}
               >
-                Avvia MCP
+                {ui("Avvia MCP")}
               </button>
             </>
           )}
         </fieldset>
         <p role="status">{note}</p>
         <small>
-          Chiudendo il pannello il server resta attivo. Cambiando libreria o
-          chiudendo Mark3 la sessione termina. A ogni avvio cambia la
-          configurazione.
+          {ui("Chiudendo il pannello il server resta attivo. Cambiando libreria o chiudendo Mark3 la sessione termina. A ogni avvio cambia la configurazione.")}
         </small>
       </div>
     </div>
@@ -156,7 +153,7 @@ export async function execute(
   if (tool === "mark3_reading") {
     const { width, zoom, font } = cmd;
     if (!width && zoom === undefined && font === undefined)
-      throw Error("Indica almeno una preferenza di lettura");
+      throw Error(ui("Indica almeno una preferenza di lettura"));
     return preferences(reading.update({
       ...(width && { width: widths.indexOf(width) }),
       ...(zoom && { zoom }), ...(font && { font }),
@@ -169,12 +166,12 @@ export async function execute(
   }
   if (tool === "mark3_vector_status") {
     const result = await window.mark3.vectors({ action: "status", settings: vectorSettings() });
-    if ("error" in result) throw Error("Indice vettoriale non disponibile");
+    if ("error" in result) throw Error(ui("Indice vettoriale non disponibile"));
     const { files, chunks, dimensions } = result;
     return { files, chunks, dimensions };
   }
   if (tool === "mark3_graph") {
-    if (!entries.length && lib.files.length) throw Error("Indice non ancora disponibile");
+    if (!entries.length && lib.files.length) throw Error(ui("Indice non ancora disponibile"));
     const term = cmd.query?.trim().toLowerCase() ?? "";
     const nodes = Array.from(indexDocuments(entries).values(), doc => ({
       id: doc.id, incoming: doc.incoming.size, outgoing: doc.outgoing.size,
@@ -195,11 +192,11 @@ export async function execute(
     };
   }
   if (!id || !lib.files.includes(id))
-    throw Error("Documento fuori dalla libreria attiva");
+    throw Error(ui("Documento fuori dalla libreria attiva"));
   if (tool === "mark3_open") return summary(await open(id, cmd.mode));
   if (tool === "mark3_links") {
     const entry = entries.find((e) => e.id === id);
-    if (!entry) throw Error("Indice non ancora disponibile");
+    if (!entry) throw Error(ui("Indice non ancora disponibile"));
     return {
       id,
       headings: entry.headings,
@@ -222,7 +219,7 @@ export async function execute(
       const { issues, languages, ignoreCaps } = await checkSpelling(id, text);
       return { ...snapshot, languages, ignoreCaps, ...page(issues) };
     }
-    if (offset > text.length) throw Error("Posizione oltre la fine del testo");
+    if (offset > text.length) throw Error(ui("Posizione oltre la fine del testo"));
     const end = Math.min(text.length, offset + (cmd.limit ?? 50000));
     return {
       ...snapshot,
@@ -231,9 +228,9 @@ export async function execute(
       nextOffset: end < text.length ? end : null,
     };
   }
-  if (!tab) throw Error("Apri prima il documento con mark3_open");
+  if (!tab) throw Error(ui("Apri prima il documento con mark3_open"));
   if (cmd.revision !== tab.revision)
-    throw Error("Revisione superata. Rileggi la scheda prima di continuare.");
+    throw Error(ui("Revisione superata. Rileggi la scheda prima di continuare."));
   if (tool === "mark3_edit" || tool === "mark3_formula") {
     const { from, to, text } = cmd;
     if (
@@ -245,18 +242,18 @@ export async function execute(
       to > tab.text.length ||
       [from, to].some((n) => /[\uDC00-\uDFFF]/.test(tab.text[n] || ""))
     )
-      throw Error("Intervallo non valido");
+      throw Error(ui("Intervallo non valido"));
     let insert = text.replace(/\r\n?/g, "\n");
     if (tool === "mark3_formula") {
       const display = !!cmd.display;
       if (insert.includes("$") || (!display && insert.includes("\n")))
-        throw Error("Formula senza delimitatori, su una sola riga se in linea");
+        throw Error(ui("Formula senza delimitatori, su una sola riga se in linea"));
       const node = document.createElement("span");
       node.dataset.display = String(display);
       node.textContent = insert;
       await typeset(node);
       if (tab.disposed || cmd.revision !== tab.revision)
-        throw Error("Revisione superata. Rileggi la scheda prima di continuare.");
+        throw Error(ui("Revisione superata. Rileggi la scheda prima di continuare."));
       insert = formulaMarkdown(tab.text, from, to, insert, display);
     }
     if (
@@ -265,7 +262,7 @@ export async function execute(
       ).length >
       10 * 1024 * 1024
     )
-      throw Error("Documento oltre 10 MiB");
+      throw Error(ui("Documento oltre 10 MiB"));
     tab.view.dispatch({
       changes: { from, to, insert },
       userEvent: "input.mcp",
@@ -273,8 +270,8 @@ export async function execute(
     return summary(tab);
   }
   if (tool === "mark3_save") {
-    if (tab.dirty && !(await save(tab))) throw Error("Salvataggio annullato");
+    if (tab.dirty && !(await save(tab))) throw Error(ui("Salvataggio annullato"));
     return summary(tab);
   }
-  throw Error("Operazione sconosciuta");
+  throw Error(ui("Operazione sconosciuta"));
 }

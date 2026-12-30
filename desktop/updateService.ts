@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { app, BrowserWindow, dialog, ipcMain, session } from "electron";
 import { readFile, writeFile, access, mkdir, rename, rm } from "node:fs/promises";
 import { join, isAbsolute, dirname } from "node:path";
@@ -56,7 +57,7 @@ export async function setupUpdates(win: BrowserWindow) {
         let folder = state.folder;
         if (action === "folder") {
           const result = await dialog.showOpenDialog(win, {
-            title: "Cartella aggiornamenti Mark3", properties: ["openDirectory"],
+            title: ui("Cartella aggiornamenti Mark3"), properties: ["openDirectory"],
             defaultPath: process.env.OneDriveCommercial || process.env.OneDrive,
           });
           if (result.canceled) return state;
@@ -77,7 +78,7 @@ export async function setupUpdates(win: BrowserWindow) {
         const signal = AbortSignal.timeout(20000);
         const info = await Promise.race([
           check(read(), signal),
-          once(signal, "abort").then(() => { throw Error("Tempo di attesa scaduto."); }),
+          once(signal, "abort").then(() => { throw Error(ui("Tempo di attesa scaduto.")); }),
         ]);
         if (newer(info.version, state.current)) {
           state.release = info;
@@ -108,11 +109,11 @@ export async function setupUpdates(win: BrowserWindow) {
       state.status = state.release ? "available" : "idle";
       const missing = (e as NodeJS.ErrnoException)?.code === "ENOENT";
       if (state.folder && missing && (action === "check" || action === "download"))
-        state.error = (action === "check" ? "File mark3-update.json assente. " : "Installer assente. ") +
-          "Controlla la cartella e attendi la sincronizzazione.";
+        state.error = (action === "check" ? ui("File mark3-update.json assente. ") : ui("Installer assente. ")) +
+          ui("Controlla la cartella e attendi la sincronizzazione.");
       else if (!state.folder && e instanceof TypeError)
-        state.error = "GitHub non raggiungibile. Controlla la connessione e riprova.";
-      else state.error = e instanceof Error ? e.message : "Operazione non riuscita.";
+        state.error = ui("GitHub non raggiungibile. Controlla la connessione e riprova.");
+      else state.error = e instanceof Error ? e.message : ui("Operazione non riuscita.");
     } finally {
       busy = false;
       send();
@@ -120,7 +121,7 @@ export async function setupUpdates(win: BrowserWindow) {
     return state;
   }
   ipcMain.handle("updates", (event, action: UpdateAction) => {
-    if (event.senderFrame !== win.webContents.mainFrame) throw Error("Richiesta non valida.");
+    if (event.senderFrame !== win.webContents.mainFrame) throw Error(ui("Richiesta non valida."));
     return run(action);
   });
   if (state.automatic) win.webContents.once("did-finish-load", () => void run("check"));

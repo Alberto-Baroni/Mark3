@@ -1,3 +1,5 @@
+import { ui, setLanguage, resolveLanguage, language as uiLanguage, type Preference } from "./locale";
+import { readFile, writeFile } from "node:fs/promises";
 import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
 import { realpath } from "node:fs/promises";
 import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
@@ -15,6 +17,15 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    const preferencePath = join(app.getPath("userData"), "ui-language");
+    const saved = (await readFile(preferencePath, "utf8").catch(() => "")).trim();
+    const preference: Preference = saved === "it" || saved === "en" ? saved : "system";
+    const system = app.getPreferredSystemLanguages()[0] || app.getLocale();
+    setLanguage(resolveLanguage(system, preference));
+    ipcMain.handle("ui-language", async (_, next: Preference) => {
+      if (next !== "system" && next !== "it" && next !== "en") throw Error("Invalid language");
+      await writeFile(preferencePath, next);
+    });
     const win = new BrowserWindow({
       width: 1320,
       height: 840,
@@ -23,6 +34,7 @@ else
       show: false,
       backgroundColor: "#f6f7fa",
       webPreferences: {
+        additionalArguments: ["--mark3-ui=" + uiLanguage, "--mark3-preference=" + preference],
         preload: join(__dirname, "preload.js"),
         sandbox: true,
         spellcheck: false,
@@ -85,10 +97,10 @@ else
       let selected: string;
       if (recent !== undefined) {
         if (!recents.list(single).includes(recent))
-          throw Error("Voce non presente nei recenti");
+          throw Error(ui("Voce non presente nei recenti"));
         selected = await realpath(recent).catch(() => "");
         if (!selected || relative(recent, selected) !== "")
-          throw Error("Percorso non disponibile o modificato: " + recent);
+          throw Error(ui("Percorso non disponibile o modificato: ") + recent);
       } else {
         const result = await dialog.showOpenDialog(win, {
           properties: [single ? "openFile" : "openDirectory"],
@@ -117,7 +129,7 @@ else
       activate();
     });
     ipcMain.handle("read", async (_, id: string, key: string) => {
-      if (!current) throw Error("Apri un repository");
+      if (!current) throw Error(ui("Apri un repository"));
       const { root, library } = current;
       const raw = await read(root, library, id);
       open.set(key, { file: await realpath(join(root, id)), raw });
@@ -141,21 +153,21 @@ else
             basename(result.filePath),
           );
           if (!/\.(md|markdown)$/i.test(file))
-            throw Error("Usa un file .md o .markdown");
+            throw Error(ui("Usa un file .md o .markdown"));
         }
         for (const [k, d] of open)
           if (k !== key && relative(d.file, file) === "")
-            throw Error("Destinazione già aperta in un’altra scheda");
+            throw Error(ui("Destinazione già aperta in un’altra scheda"));
         const same = prior && relative(prior.file, file) === "";
         const raw = encode(text, prior?.raw ?? "");
         if (Buffer.byteLength(raw) > 10 * 1024 * 1024)
-          throw Error("Documento oltre 10 MiB");
+          throw Error(ui("Documento oltre 10 MiB"));
         const expected = same ? Buffer.from(prior.raw) : await inspect(file);
         if (!same && expected) {
           const { response } = await dialog.showMessageBox(win, {
             type: "warning",
-            message: "Sostituire " + file + "?",
-            buttons: ["Annulla", "Sostituisci"],
+            message: ui("Sostituire ") + file + "?",
+            buttons: [ui("Annulla"), ui("Sostituisci")],
             cancelId: 0,
             defaultId: 0,
           });
@@ -164,7 +176,7 @@ else
         if (same) {
           const canonical = await realpath(file).catch(() => null);
           if (!canonical || relative(file, canonical) !== "")
-            throw Error("Percorso modificato o rimosso. Usa Salva con nome.");
+            throw Error(ui("Percorso modificato o rimosso. Usa Salva con nome."));
         }
         await replace(file, raw, expected);
         open.set(key, { file, raw });
@@ -192,8 +204,8 @@ else
         (
           await dialog.showMessageBox(win, {
             type: "question",
-            message: "Salvare le modifiche a " + name + "?",
-            buttons: ["Salva", "Scarta", "Annulla"],
+            message: ui("Salvare le modifiche a ") + name + "?",
+            buttons: [ui("Salva"), ui("Scarta"), ui("Annulla")],
             defaultId: 0,
             cancelId: 2,
           })

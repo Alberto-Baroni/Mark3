@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { proofMarks } from "./proof";
 import { basicSetup, EditorView } from "codemirror";
 import {
@@ -104,7 +105,7 @@ export class DocumentTab {
         EditorView.lineWrapping,
         this.theme.of([]),
         this.writing.of([]),
-        EditorView.contentAttributes.of({ "aria-label": "Sorgente Markdown" }),
+        EditorView.contentAttributes.of({ "aria-label": ui("Sorgente Markdown") }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged || u.selectionSet) this.onPosition?.();
           if (!u.docChanged) return;
@@ -128,7 +129,7 @@ export class DocumentTab {
         this.key,
         this.dirty ? { name: this.name, text: this.text } : undefined,
       )
-      .catch((e) => this.error("Bozza non salvata · " + String(e)));
+      .catch((e) => this.error(ui("Bozza non salvata · ") + String(e)));
   }
   attach(parent: HTMLElement, dark: boolean) {
     parent.replaceChildren(this.view.dom);

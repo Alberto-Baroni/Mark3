@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import React, { useEffect, useState } from "react";
 import { EditorView } from "@codemirror/view";
 import { setDiagnostics } from "@codemirror/lint";
@@ -35,23 +36,23 @@ export function GoTo({ tab, close }: { tab: DocumentTab; close: () => void }) {
         const [line, column = 1] = value.trim().split(":").map(Number);
         const doc = view.state.doc;
         if (!/^\d+(:\d+)?$/.test(value.trim()) || !line || line > doc.lines) {
-          setError("Inserisci una riga da 1 a " + doc.lines);
+          setError(ui("Inserisci una riga da 1 a ") + doc.lines);
           return;
         }
         if (!column || column > doc.line(line).length + 1) {
-          setError("Colonna non valida per questa riga");
+          setError(ui("Colonna non valida per questa riga"));
           return;
         }
         close();
         jump(view, line, column);
       }}
     >
-      <label htmlFor="goto">Vai alla riga · 1–{view.state.doc.lines}</label>
+      <label htmlFor="goto">{ui("Vai alla riga · 1–")}{view.state.doc.lines}</label>
       <input
         id="goto"
         autoFocus
         autoComplete="off"
-        placeholder="Riga:colonna"
+        placeholder={ui("Riga:colonna")}
         value={value}
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
@@ -60,7 +61,7 @@ export function GoTo({ tab, close }: { tab: DocumentTab; close: () => void }) {
         }}
       />
       <button type="submit" className="primary">
-        Vai
+        {ui("Vai")}
       </button>
       <button
         type="button"
@@ -69,7 +70,7 @@ export function GoTo({ tab, close }: { tab: DocumentTab; close: () => void }) {
           view.focus();
         }}
       >
-        Annulla
+        {ui("Annulla")}
       </button>
       {error && <span role="alert">{error}</span>}
     </form>
@@ -97,10 +98,11 @@ export function MarkdownCheck({
     const timeout = setTimeout(() => {
       try {
         worker = new Worker(new URL("./markdown.worker.ts", import.meta.url), {
+          name: "markdown-" + window.mark3.language,
           type: "module",
         });
         worker.onerror = () =>
-          fail("Impossibile avviare il controllo Markdown.");
+          fail(ui("Impossibile avviare il controllo Markdown."));
         worker.onmessage = ({
           data,
         }: {
@@ -147,17 +149,17 @@ export function MarkdownCheck({
         <strong role="status">
           {error ||
             (!issues
-              ? "Controllo Markdown…"
+              ? ui("Controllo Markdown…")
               : issues.length
-                ? "Segnalazioni Markdown · " + issues.length
-                : "Nessun problema Markdown rilevato")}
+                ? ui("Segnalazioni Markdown · ") + issues.length
+                : ui("Nessun problema Markdown rilevato"))}
         </strong>
         <button
           onClick={() => {
             close();
             view.focus();
           }}
-          aria-label="Chiudi verifica"
+          aria-label={ui("Chiudi verifica")}
         >
           ×
         </button>
@@ -168,10 +170,10 @@ export function MarkdownCheck({
             className={"finding " + issue.severity}
             onClick={() => jump(view, issue.line, issue.column)}
           >
-            <b>Riga {issue.line}</b> {issue.message} <small>{issue.code}</small>
+            <b>{ui("Riga")} {issue.line}</b> {issue.message} <small>{issue.code}</small>
           </button>
           <button
-            title="Suggerisci correzione con IA"
+            title={ui("Suggerisci correzione con IA")}
             onClick={() => {
               if (tab.text !== text) return;
               const doc = view.state.doc;
@@ -182,18 +184,18 @@ export function MarkdownCheck({
                   issue.code +
                   " · " +
                   issue.message +
-                  " alla riga " +
+                  ui(" alla riga ") +
                   (issue.line === 1 ? 1 : 2) +
-                  " del passaggio.",
+                  ui(" del passaggio."),
               });
             }}
           >
-            Correggi con IA
+            {ui("Correggi con IA")}
           </button>
         </div>
       ))}
       {issues && issues.length > limit && (
-        <button onClick={() => show(limit + 100)}>Altre segnalazioni</button>
+        <button onClick={() => show(limit + 100)}>{ui("Altre segnalazioni")}</button>
       )}
     </div>
   );
@@ -211,7 +213,7 @@ export function Position({
       const { doc, selection } = tab.view.state;
       const line = doc.lineAt(selection.main.head);
       show(
-        "Riga " +
+        ui("Riga ") +
           line.number +
           " / " +
           doc.lines +
@@ -226,7 +228,7 @@ export function Position({
     };
   }, [tab]);
   return (
-    <button title="Vai alla riga (Ctrl+G)" onClick={open}>
+    <button title={ui("Vai alla riga (Ctrl+G)")} onClick={open}>
       {pos}
     </button>
   );

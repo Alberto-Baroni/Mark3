@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, FileText, Network } from "lucide-react";
 import type { Entry } from "../desktop/links";
@@ -38,7 +39,7 @@ export function Graph({ entries, active, open }: Props) {
   const [query, search] = useState("");
   const [brokenOnly, filter] = useState(false);
   const current = docs.get(selected) ?? docs.get(active) ?? docs.values().next().value;
-  if (!current) return <p>Nessun documento nel repository.</p>;
+  if (!current) return <p>{ui("Nessun documento nel repository.")}</p>;
   const term = query.trim().toLowerCase();
   const results = entries.filter(e => (!brokenOnly || e.broken.length) && e.id.toLowerCase().includes(term));
 
@@ -50,58 +51,58 @@ export function Graph({ entries, active, open }: Props) {
     const doc = docs.get(id)!;
     return <button key={id} title={id} onClick={() => focusDocument(id)}>
       {documentName(id)}
-      {!!doc.broken.length && <small className="graph-error">Interrotti · {doc.broken.length}</small>}
-      {!doc.incoming.size && !doc.outgoing.size && <small>Isolato</small>}
+      {!!doc.broken.length && <small className="graph-error">{ui("Interrotti ·")} {doc.broken.length}</small>}
+      {!doc.incoming.size && !doc.outgoing.size && <small>{ui("Isolato")}</small>}
     </button>;
   }
   function column(title: string, ids: Set<string>) {
     return <div className="graph-column">
       <strong>{title} · {ids.size}</strong>
-      <div className="graph-list">{ids.size ? Array.from(ids, card) : "Nessun documento"}</div>
+      <div className="graph-list">{ids.size ? Array.from(ids, card) : ui("Nessun documento")}</div>
     </div>;
   }
   return <>
     <div className="graph-tools">
       <button aria-pressed={!overview} onClick={() => showOverview(false)}>
-        <FileText /> Collegamenti
+        <FileText /> {ui("Collegamenti")}
       </button>
       <button aria-pressed={overview} onClick={() => showOverview(true)}>
         <Network /> Repository ({docs.size})
       </button>
       {current.id !== active && docs.has(active) &&
-        <button onClick={() => focusDocument(active)}>Torna al file aperto</button>}
+        <button onClick={() => focusDocument(active)}>{ui("Torna al file aperto")}</button>}
     </div>
     {overview ? <>
-      <p>Seleziona un file per esplorare i collegamenti. Usa la rotella per ingrandire e trascina per spostarti.</p>
+      <p>{ui("Seleziona un file per esplorare i collegamenti. Usa la rotella per ingrandire e trascina per spostarti.")}</p>
       <div className="graph-overview">
         <div className="graph-column">
-          <input type="search" aria-label="Cerca nel grafo" placeholder="Cerca file o percorso" value={query}
+          <input type="search" aria-label={ui("Cerca nel grafo")} placeholder={ui("Cerca file o percorso")} value={query}
             onChange={event => search(event.target.value)} />
           <label><input type="checkbox" checked={brokenOnly} onChange={event => filter(event.target.checked)} />
-            Solo con link interrotti</label>
-          <div className="graph-list">{results.length ? results.map(e => card(e.id)) : "Nessun risultato"}</div>
+            {ui("Solo con link interrotti")}</label>
+          <div className="graph-list">{results.length ? results.map(e => card(e.id)) : ui("Nessun risultato")}</div>
         </div>
         <div>
           <Overview docs={docs} selected={current.id} focus={focusDocument} />
-          <small>Blu · documento　 Arancio · link interrotti　 Bordo · selezione</small>
+          <small>{ui("Blu · documento Arancio · link interrotti Bordo · selezione")}</small>
         </div>
       </div>
     </> : <>
-      <p>Le frecce indicano la direzione dei link. Seleziona un documento per portarlo al centro.</p>
+      <p>{ui("Le frecce indicano la direzione dei link. Seleziona un documento per portarlo al centro.")}</p>
       <div className="graph-flow" key={current.id}>
-        {column("Citato da", current.incoming)}
+        {column(ui("Citato da"), current.incoming)}
         <ArrowRight />
         <div className="graph-center">
           {documentName(current.id)}
-          <button className="primary" onClick={() => open(current.id)}>Apri documento</button>
+          <button className="primary" onClick={() => open(current.id)}>{ui("Apri documento")}</button>
           {current.warning && <p>{current.warning}</p>}
           {!!current.broken.length && <details>
-            <summary className="graph-error">Link interrotti · {current.broken.length}</summary>
+            <summary className="graph-error">{ui("Link interrotti ·")} {current.broken.length}</summary>
             <ul>{current.broken.map((link, i) => <li key={i}>{link}</li>)}</ul>
           </details>}
         </div>
         <ArrowRight />
-        {column("Rimanda a", current.outgoing)}
+        {column(ui("Rimanda a"), current.outgoing)}
       </div>
     </>}
   </>;
@@ -152,7 +153,7 @@ function Overview({ docs, selected, focus }: {
     return () => { disposed = true; destroy?.(); };
   }, [nodes, selected]);
   return <>
-    {isolated === docs.size ? <p>Nessun collegamento tra documenti.</p> : <div className="graph" ref={ref} />}
-    {!!isolated && <p>File isolati visibili solo in elenco · {isolated}</p>}
+    {isolated === docs.size ? <p>{ui("Nessun collegamento tra documenti.")}</p> : <div className="graph" ref={ref} />}
+    {!!isolated && <p>{ui("File isolati visibili solo in elenco ·")} {isolated}</p>}
   </>;
 }

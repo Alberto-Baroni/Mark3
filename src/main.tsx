@@ -1,3 +1,4 @@
+import { ui, language } from "./locale";
 import { Help } from "./help";
 import { useReading } from "./reading";
 import { Vectors, type Conversation } from "./vectors";
@@ -141,10 +142,10 @@ function App() {
   }, []);
   function installUpdate() {
     if (panel) {
-      window.alert("Chiudi il pannello aperto prima di installare l’aggiornamento.");
+      window.alert(ui("Chiudi il pannello aperto prima di installare l’aggiornamento."));
       return;
     }
-    if (!window.confirm("Salvare i documenti modificati, installare l’aggiornamento e riavviare Mark3?")) return;
+    if (!window.confirm(ui("Salvare i documenti modificati, installare l’aggiornamento e riavviare Mark3?"))) return;
     void run(async () => {
       try {
         for (const doc of tabs) if (doc.dirty && !(await save(doc))) return;
@@ -306,7 +307,7 @@ function App() {
     add(
       new DocumentTab(
         crypto.randomUUID(),
-        "Senza titolo " + ++serial.current + ".md",
+        ui("Senza titolo ") + ++serial.current + ".md",
         "",
         undefined,
         refresh,
@@ -386,14 +387,14 @@ function App() {
   }
   React.useLayoutEffect(() =>
     window.mark3.mcpListen(async (cmd) => {
-      if (!lib || !mcp) throw Error("Sessione MCP non attiva");
+      if (!lib || !mcp) throw Error(ui("Sessione MCP non attiva"));
       if (lock.current || (panel && panel !== "MCP"))
-        throw Error("Mark3 occupato, riprova");
+        throw Error(ui("Mark3 occupato, riprova"));
       if (
         !mcp.write &&
         ["mark3_edit", "mark3_save", "mark3_create", "mark3_formula", "mark3_reading"].includes(cmd.tool)
       )
-        throw Error("Sola lettura");
+        throw Error(ui("Sola lettura"));
       lock.current = true;
       setBusy(true);
       try {
@@ -404,7 +405,7 @@ function App() {
             !(await window.mark3.mcpCreate(id, cmd.text ?? ""))
           )
             throw Error(
-              "Creazione non riuscita. Verifica cartella, nome e file già presenti.",
+              ui("Creazione non riuscita. Verifica cartella, nome e file già presenti."),
             );
           setLib((old) =>
             old && !old.files.includes(id)
@@ -502,7 +503,7 @@ function App() {
           if (
             (panel === "Mermaid" || panel === "Formula" || panel === "AI") &&
             !window.confirm(
-              "Chiudere Mark3 e scartare eventuali proposte non applicate?",
+              ui("Chiudere Mark3 e scartare eventuali proposte non applicate?"),
             )
           )
             return;
@@ -593,7 +594,7 @@ function App() {
       article.current?.querySelectorAll("[id]") ?? [],
     ).find((el) => el.id === hash);
     if (target) target.scrollIntoView();
-    else setError("Sezione non trovata · " + hash);
+    else setError(ui("Sezione non trovata · ") + hash);
   }
   useEffect(() => {
     if (tab)
@@ -649,12 +650,12 @@ function App() {
     if (!tab || !node || !root) return;
     e.preventDefault();
     if (root === article.current && body !== tab.text) {
-      setError("Anteprima in aggiornamento. Ripeti il doppio clic.");
+      setError(ui("Anteprima in aggiornamento. Ripeti il doppio clic."));
       return;
     }
     const position = previewFormula(tab, node, root);
     if (position === undefined) {
-      setError("Formula non identificata. Aprila dal testo in modalità Modifica.");
+      setError(ui("Formula non identificata. Aprila dal testo in modalità Modifica."));
       return;
     }
     setFormulaPosition(position);
@@ -682,7 +683,7 @@ function App() {
         return;
       }
       if (!target)
-        throw Error("Collegamento non disponibile o ambiguo · " + href);
+        throw Error(ui("Collegamento non disponibile o ambiguo · ") + href);
       if (target !== active) await show(target, hash);
       else article.current?.parentElement?.scrollTo(0, 0);
     });
@@ -714,7 +715,7 @@ function App() {
     panelSet("");
     void run(async () => {
       if (!lib?.files.includes(hit.id))
-        throw Error("Documento non disponibile. Aggiorna il repository.");
+        throw Error(ui("Documento non disponibile. Aggiorna il repository."));
       let doc = tabs.find((t) => t.id === hit.id);
       if (!doc) {
         const key = crypto.randomUUID();
@@ -733,7 +734,7 @@ function App() {
       refresh();
       if (doc.text.slice(hit.start, hit.end) !== hit.text)
         throw Error(
-          "Il documento è cambiato. Salva e aggiorna gli embedding prima di cercare di nuovo.",
+          ui("Il documento è cambiato. Salva e aggiorna gli embedding prima di cercare di nuovo."),
         );
       doc.view.dispatch({
         selection: { anchor: hit.start, head: hit.end },
@@ -789,15 +790,15 @@ function App() {
             startWithProof={tool === "proof"}
             appearance={
               <>
-                <h3>Aspetto</h3>
+                <h3>{ui("Aspetto")}</h3>
                 <label>
                   <input type="checkbox" checked={dark} onChange={() => setDark(!dark)} />
-                  Tema scuro
+                  {ui("Tema scuro")}
                 </label>
                 <h3>Editor</h3>
                 <label>
                   <input type="checkbox" checked={numbers} onChange={() => setNumbers(!numbers)} />
-                  Numeri di riga
+                  {ui("Numeri di riga")}
                 </label>
                 <label>
                   <input type="checkbox" checked={focus} onChange={() => setFocus(!focus)} />
@@ -805,9 +806,9 @@ function App() {
                 </label>
                 <label>
                   <input type="checkbox" checked={typewriter} onChange={() => setTypewriter(!typewriter)} />
-                  Macchina da scrivere
+                  {ui("Macchina da scrivere")}
                 </label>
-                <h3>Opzioni di lettura</h3>
+                <h3>{ui("Opzioni di lettura")}</h3>
                 {reading.controls}
               </>
             }
@@ -834,27 +835,27 @@ function App() {
         <button
           className="primary"
           onClick={() => choose(false)}
-          aria-label="Apri repository"
-          title="Apri repository · Ctrl+Maiusc+O"
+          aria-label={ui("Apri repository")}
+          title={ui("Apri repository · Ctrl+Maiusc+O")}
         >
           <FolderOpen />
-          <span>Apri repository</span>
+          <span>{ui("Apri repository")}</span>
         </button>
         <button
           onClick={() => choose(true)}
-          aria-label="Apri file"
-          title="Apri file · Ctrl+O"
+          aria-label={ui("Apri file")}
+          title={ui("Apri file · Ctrl+O")}
         >
           <FileText />
-          <span>Apri file</span>
+          <span>{ui("Apri file")}</span>
         </button>
-        <button popoverTarget="recents" aria-label="Recenti" title="Recenti">
+        <button popoverTarget="recents" aria-label={ui("Recenti")} title={ui("Recenti")}>
           <Clock3 />
-          <span>Recenti</span>
+          <span>{ui("Recenti")}</span>
         </button>
-        <button onClick={create} aria-label="Nuovo" title="Nuovo · Ctrl+N">
+        <button onClick={create} aria-label={ui("Nuovo")} title={ui("Nuovo · Ctrl+N")}>
           <FilePlus2 />
-          <span>Nuovo</span>
+          <span>{ui("Nuovo")}</span>
         </button>
         <button
           disabled={!tab}
@@ -865,11 +866,11 @@ function App() {
             })
           }
 
-          aria-label="Salva"
-          title="Salva · Ctrl+S"
+          aria-label={ui("Salva")}
+          title={ui("Salva · Ctrl+S")}
         >
           <Save />
-          <span>Salva</span>
+          <span>{ui("Salva")}</span>
         </button>
         <button
           disabled={!tab}
@@ -880,11 +881,11 @@ function App() {
             })
           }
 
-          aria-label="Salva con nome"
-          title="Salva con nome · Ctrl+Maiusc+S"
+          aria-label={ui("Salva con nome")}
+          title={ui("Salva con nome · Ctrl+Maiusc+S")}
         >
           <SaveAll />
-          <span>Salva con nome</span>
+          <span>{ui("Salva con nome")}</span>
         </button>
         <span className="grow" />
         <button
@@ -894,37 +895,37 @@ function App() {
         >
           <Waypoints />{" "}
           <span>
-            {mcp ? (mcp.write ? "MCP · Scrittura" : "MCP · Lettura") : "MCP"}
+            {mcp ? (mcp.write ? ui("MCP · Scrittura") : ui("MCP · Lettura")) : "MCP"}
           </span>
         </button>
         <button
           onClick={() => panelSet("Esporta")}
           disabled={!tab && !lib}
-          aria-label="Esporta"
-          title="Esporta"
+          aria-label={ui("Esporta")}
+          title={ui("Esporta")}
         >
           <ArrowUpFromLine />
-          <span>Esporta</span>
+          <span>{ui("Esporta")}</span>
         </button>
-        <button title="Impostazioni" aria-label="Impostazioni" onClick={() => panelSet("Impostazioni")}>
+        <button title={ui("Impostazioni")} aria-label={ui("Impostazioni")} onClick={() => panelSet("Impostazioni")}>
           <Settings />
         </button>
         <button
           className={updates?.release ? "help-trigger update-available" : "help-trigger"}
-          title={updates?.release ? "Aggiornamento disponibile · " + updates.release.version : "Guida e scorciatoie · F1"}
-          aria-label="Guida"
+          title={updates?.release ? ui("Aggiornamento disponibile · ") + updates.release.version : ui("Guida e scorciatoie · F1")}
+          aria-label={ui("Guida")}
           aria-keyshortcuts="F1"
           onClick={openHelp}
         >
           <CircleHelp />
-          <span>Guida</span>
+          <span>{ui("Guida")}</span>
         </button>
         <button
-          title={dark ? "Tema chiaro" : "Tema scuro"}
+          title={dark ? ui("Tema chiaro") : ui("Tema scuro")}
           onClick={() => setDark(!dark)}
         >
           {dark ? <Sun /> : <Moon />}
-          <span>{dark ? "Tema chiaro" : "Tema scuro"}</span>
+          <span>{dark ? ui("Tema chiaro") : ui("Tema scuro")}</span>
         </button>
       </header>
       <div id="recents" popover="auto" inert={!!panel}
@@ -936,8 +937,8 @@ function App() {
           const items = recents.filter((item) => item.single === single);
           return (
             <div key={String(single)}>
-              <h3>{single ? "File recenti" : "Repository recenti"}</h3>
-              {!items.length && <p>{single ? "Nessun file recente" : "Nessun repository recente"}</p>}
+              <h3>{single ? ui("File recenti") : ui("Repository recenti")}</h3>
+              {!items.length && <p>{single ? ui("Nessun file recente") : ui("Nessun repository recente")}</p>}
               {items.map((item) => (
                 <div className="recent-row" key={item.path}>
                   <button title={item.path} onClick={(event) => {
@@ -947,7 +948,7 @@ function App() {
                     {single ? <FileText /> : <FolderOpen />}
                     <span>{item.name}<small>{item.path}</small></span>
                   </button>
-                  <button title="Rimuovi dai recenti" aria-label={"Rimuovi dai recenti " + item.name}
+                  <button title={ui("Rimuovi dai recenti")} aria-label={ui("Rimuovi dai recenti ") + item.name}
                     onClick={() => void run(async () => {
                       await window.mark3.removeRecent(single, item.path);
                       setRecents(await window.mark3.recents());
@@ -969,7 +970,7 @@ function App() {
           }).map(([label, Icon]) => (
             <button key={label} onClick={() => panelSet(label)}>
               <Icon />
-              {label}
+              {ui(label)}
             </button>
           ))}
         </div>
@@ -980,17 +981,17 @@ function App() {
               <b title={lib.name}>{lib.name}</b>
               <button
                 onClick={() => window.mark3.refresh()}
-                aria-label="Aggiorna indice"
-                title="Aggiorna indice"
+                aria-label={ui("Aggiorna indice")}
+                title={ui("Aggiorna indice")}
               >
                 <RefreshCw />
-                <span>Aggiorna indice</span>
+                <span>{ui("Aggiorna indice")}</span>
               </button>
             </div>
             <div className="field-icon">
               <Search />
               <input
-                placeholder="Cerca testo, tag:, path:…"
+                placeholder={ui("Cerca testo, tag:, path:…")}
                 value={query}
                 onChange={(e) => querySet(e.target.value)}
               />
@@ -1000,11 +1001,11 @@ function App() {
               onClick={() => panelSet("Vettori")}
             >
               <Database />
-              Ricerca vettoriale
+              {ui("Ricerca vettoriale")}
             </button>
             {query && (
               <div className="hits">
-                {hits.length} risultati
+                {hits.length} {ui("risultati")}
                 {hits.map((id) => (
                   <button key={id} onClick={() => navigate(id)}>
                     {id}
@@ -1015,7 +1016,7 @@ function App() {
             <div className="field-icon">
               <ListFilter />
               <input
-                placeholder="Filtra percorsi…"
+                placeholder={ui("Filtra percorsi…")}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               />
@@ -1025,7 +1026,7 @@ function App() {
               active={active}
               open={(id) => void run(() => show(id))}
             />
-            {!visible.length && "Nessun documento"}
+            {!visible.length && ui("Nessun documento")}
           </>
         )}
       </aside>
@@ -1041,7 +1042,7 @@ function App() {
                   {doc.name}
                 </button>
                 <button
-                  aria-label={"Chiudi " + (doc.id ?? doc.name)}
+                  aria-label={ui("Chiudi ") + (doc.id ?? doc.name)}
                   onClick={() => close(doc)}
                 >
                   <X />
@@ -1052,33 +1053,33 @@ function App() {
         )}
         {tab && (
           <div className="tools">
-            <div className="modes" role="group" aria-label="Visualizzazione">
+            <div className="modes" role="group" aria-label={ui("Visualizzazione")}>
               <button
                 aria-pressed={mode === "read"}
                 onClick={() => switchMode("read")}
-                aria-label="Lettura"
-                title="Lettura · Ctrl+E"
+                aria-label={ui("Lettura")}
+                title={ui("Lettura · Ctrl+E")}
               >
                 <BookOpen />
-                <span>Lettura</span>
+                <span>{ui("Lettura")}</span>
               </button>
               <button
                 aria-pressed={mode === "edit"}
                 onClick={() => switchMode("edit")}
-                aria-label="Modifica"
-                title="Modifica · Ctrl+E"
+                aria-label={ui("Modifica")}
+                title={ui("Modifica · Ctrl+E")}
               >
                 <PenLine />
-                <span>Modifica</span>
+                <span>{ui("Modifica")}</span>
               </button>
               <button
                 aria-pressed={mode === "split"}
                 onClick={() => switchMode("split")}
-                aria-label="Affianca"
-                title="Affianca · Ctrl+P"
+                aria-label={ui("Affianca")}
+                title={ui("Affianca · Ctrl+P")}
               >
                 <Columns2 />
-                <span>Affianca</span>
+                <span>{ui("Affianca")}</span>
               </button>
               <button
                 aria-pressed={mode === "live"}
@@ -1092,16 +1093,16 @@ function App() {
             </div>
             {mode === "split" && (
               <button
-                aria-label="Sincronizza scorrimento"
+                aria-label={ui("Sincronizza scorrimento")}
                 aria-pressed={linked}
-                title={linked ? "Scorri separatamente" : "Sincronizza scorrimento"}
+                title={linked ? ui("Scorri separatamente") : ui("Sincronizza scorrimento")}
                 onClick={() => {
                   localStorage.setItem("syncScroll", linked ? "off" : "on");
                   setLinked(!linked);
                 }}
               >
                 <Link2 />
-                <span>Sincronizza</span>
+                <span>{ui("Sincronizza")}</span>
               </button>
             )}
             <span className="tool-rule" />
@@ -1116,16 +1117,16 @@ function App() {
                   }
                 })
               }
-              aria-label="Immagine"
-              title="Immagine"
+              aria-label={ui("Immagine")}
+              title={ui("Immagine")}
             >
               <Image />
-              <span>Immagine</span>
+              <span>{ui("Immagine")}</span>
             </button>
             <button
               onClick={() => panelSet("Formula")}
               aria-label="Formula"
-              title="Formula matematica"
+              title={ui("Formula matematica")}
             >
               <Sigma />
               <span>Formula</span>
@@ -1141,28 +1142,28 @@ function App() {
             <button
               className="ask-ai"
               onClick={() => ai()}
-              aria-label="Assistente IA"
-              title="Assistente IA"
+              aria-label={ui("Assistente IA")}
+              title={ui("Assistente IA")}
             >
               <Sparkles />
-              <span>Assistente IA</span>
+              <span>{ui("Assistente IA")}</span>
             </button>
             <button
               aria-pressed={tool === "proof"}
               onClick={() => (tool === "proof" ? setTool("") : proof())}
-              aria-label="Correttore"
-              title="Correttore · F7"
+              aria-label={ui("Correttore")}
+              title={ui("Correttore · F7")}
             >
               <SpellCheck />
-              <span>Correttore</span>
+              <span>{ui("Correttore")}</span>
             </button>
             <button
               onClick={search}
-              aria-label="Cerca e sostituisci"
-              title="Cerca e sostituisci · Ctrl+F"
+              aria-label={ui("Cerca e sostituisci")}
+              title={ui("Cerca e sostituisci · Ctrl+F")}
             >
               <Search />
-              <span>Cerca e sostituisci</span>
+              <span>{ui("Cerca e sostituisci")}</span>
             </button>
           </div>
         )}
@@ -1194,7 +1195,7 @@ function App() {
         )}
         {tab?.recovered && (
           <div className="notice">
-            Bozza recuperata · Salva con nome per conservarla.
+            {ui("Bozza recuperata · Salva con nome per conservarla.")}
           </div>
         )}
         {error && (
@@ -1214,16 +1215,16 @@ function App() {
                 <FolderOpen className="welcome-icon" />
                 <label>Mark3 / {updates?.current}</label>
                 <h1>
-                  {lib ? "Seleziona un documento" : "La tua libreria Markdown"}
+                  {lib ? ui("Seleziona un documento") : ui("La tua libreria Markdown")}
                 </h1>
                 <p>
                   {lib
-                    ? "Usa il pannello laterale o apri un altro repository."
-                    : "Apri una cartella per leggere i documenti e seguire i collegamenti tra file."}
+                    ? ui("Usa il pannello laterale o apri un altro repository.")
+                    : ui("Apri una cartella per leggere i documenti e seguire i collegamenti tra file.")}
                 </p>
                 <button className="primary" onClick={() => choose(false)}>
                   <FolderOpen />
-                  Apri repository
+                  {ui("Apri repository")}
                 </button>
               </div>
             )}
@@ -1236,10 +1237,10 @@ function App() {
           <button
             className="history-action"
             onClick={() => panelSet("Storico file")}
-            title="Git · Cronologia, blame e confronto"
+            title={ui("Git · Cronologia, blame e confronto")}
           >
             <History />
-            Storico file
+            {ui("Storico file")}
           </button>
         )}
         {tab && (
@@ -1247,35 +1248,35 @@ function App() {
             <label>Editor</label>
             <button onClick={() => assist("goto")} title="Ctrl+G">
               <CornerDownRight />
-              Vai alla riga…
+              {ui("Vai alla riga…")}
             </button>
             <button
-              aria-label="Verifica Markdown"
+              aria-label={ui("Verifica Markdown")}
               aria-pressed={tool === "check"}
               onClick={() => assist("check")}
-              title="Ctrl+Maiusc+M"
+              title={ui("Ctrl+Maiusc+M")}
             >
               <FileCheck2 />
-              Verifica Markdown
+              {ui("Verifica Markdown")}
             </button>
-            <button onClick={() => assist("suggest")} title="Ctrl+Spazio">
+            <button onClick={() => assist("suggest")} title={ui("Ctrl+Spazio")}>
               <Lightbulb />
-              Suggerimenti
+              {ui("Suggerimenti")}
             </button>
           </div>
         )}
-        <label>Struttura</label>
+        <label>{ui("Struttura")}</label>
         {contents}
         {entry && (
           <>
-            <label>In uscita</label>
+            <label>{ui("In uscita")}</label>
             {entry.links.map((id) => (
               <button key={id} onClick={() => navigate(id)}>
                 <Link2 />
                 <span>{id}</span>
               </button>
             ))}
-            <label>In entrata</label>
+            <label>{ui("In entrata")}</label>
             {incoming.map((e) => (
               <button key={e.id} onClick={() => navigate(e.id)}>
                 <Link2 />
@@ -1284,21 +1285,22 @@ function App() {
             ))}
             {!!entry.broken.length && (
               <p className="problem">
-                Da verificare · {entry.broken.join(", ")}
+                {ui("Da verificare ·")} {entry.broken.join(", ")}
               </p>
             )}
           </>
         )}
       </aside>
       <footer>
-        {busy ? "Caricamento…" : (lib?.files.length ?? 0) + " documenti"}
+        {busy ? ui("Caricamento…") : (lib?.files.length ?? 0) + ui(" documenti")}
         <span className="grow">{active || tab?.name}</span>
         {tab && mode !== "read" && (
           <Position tab={tab} open={() => assist("goto")} />
         )}
-        {tab?.dirty ? "Modifiche non salvate · " : ""}UTF-8
+        {tab?.dirty ? ui("Modifiche non salvate · ") : ""}UTF-8
       </footer>
     </div>
   );
 }
+document.documentElement.lang = language;
 createRoot(document.getElementById("root")!).render(<App />);

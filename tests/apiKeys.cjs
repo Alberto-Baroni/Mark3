@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -15,7 +15,7 @@ async function test() {
   const base = "http://127.0.0.1:" + server.address().port + "/v1";
   try {
     for (const first of [true, false]) {
-      const app = await _electron.launch({ args: [".", "--user-data-dir=" + dir] });
+      const app = await launchItalian({ args: [".", "--user-data-dir=" + dir] });
       try {
         const page = await app.firstWindow();
         page.setDefaultTimeout(8000);

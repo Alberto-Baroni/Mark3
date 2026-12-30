@@ -1,3 +1,4 @@
+import { ui, language } from "./locale";
 import React, { useEffect, useMemo, useState } from "react";
 import { diffLines } from "diff";
 import type { Revision, Attribution } from "../desktop/fileHistory";
@@ -6,7 +7,7 @@ import "./history.css";
 
 const date = (value: string) =>
   value
-    ? new Date(value).toLocaleDateString("it-IT", {
+    ? new Date(value).toLocaleDateString(language, {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -14,7 +15,7 @@ const date = (value: string) =>
     : "";
 const short = (sha: string) => sha.slice(0, 8);
 const message = (e: unknown) =>
-  String(e).split("Error: ").pop() || "Errore Git";
+  String(e).split("Error: ").pop() || ui("Errore Git");
 function lines(text: string) {
   if (!text) return [];
   const result = text.split("\n");
@@ -68,15 +69,15 @@ function Comparison({ left, right }: { left: string; right: string }) {
   const [only, filter] = useState(false);
   const [limit, more] = useState(1000);
   if (!result)
-    return <p>Confronto troppo complesso. Prova due revisioni più vicine.</p>;
+    return <p>{ui("Confronto troppo complesso. Prova due revisioni più vicine.")}</p>;
   const { added, removed, rows } = result;
-  if (!added && !removed) return <p>Le due versioni sono identiche.</p>;
+  if (!added && !removed) return <p>{ui("Le due versioni sono identiche.")}</p>;
   const visible = only ? rows.filter((row) => row.changed) : rows;
   return (
     <>
       <div className="bar totals">
         <span>
-          +{added} aggiunte · −{removed} rimosse
+          +{added} {ui("aggiunte · −")}{removed} {ui("rimosse")}
         </span>
         <label>
           <input
@@ -84,12 +85,12 @@ function Comparison({ left, right }: { left: string; right: string }) {
             checked={only}
             onChange={() => filter(!only)}
           />
-          Solo modifiche
+          {ui("Solo modifiche")}
         </label>
       </div>
       {left.endsWith("\n") !== right.endsWith("\n") && (
         <small>
-          Fine riga finale {right.endsWith("\n") ? "aggiunta" : "rimossa"}
+          {ui("Fine riga finale")} {right.endsWith("\n") ? "aggiunta" : "rimossa"}
         </small>
       )}
       <div className="revision-lines">
@@ -106,7 +107,7 @@ function Comparison({ left, right }: { left: string; right: string }) {
           </div>
         ))}
         {visible.length > limit && (
-          <button onClick={() => more(limit + 1000)}>Mostra altre righe</button>
+          <button onClick={() => more(limit + 1000)}>{ui("Mostra altre righe")}</button>
         )}
       </div>
     </>
@@ -131,8 +132,8 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
   const index = list.findIndex((r) => r.sha === to);
   const selected = list[index];
   const current = doc.dirty
-    ? "Editor · modifiche non salvate"
-    : "Editor · versione aperta";
+    ? ui("Editor · modifiche non salvate")
+    : ui("Editor · versione aperta");
   useEffect(() => {
     let valid = true;
     const load = (sha: string) =>
@@ -184,8 +185,8 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
     <div className="revision-layout">
       <div className="revision-list">
         <input
-          aria-label="Filtra commit"
-          placeholder="Messaggio, autore, hash…"
+          aria-label={ui("Filtra commit")}
+          placeholder={ui("Messaggio, autore, hash…")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -206,7 +207,7 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
               onClick={() => setTo(r.sha)}
               title={r.sha}
             >
-              <strong>{r.subject || "Senza messaggio"}</strong>
+              <strong>{r.subject || ui("Senza messaggio")}</strong>
               <small>
                 {r.author} · {date(r.date)}
               </small>
@@ -224,22 +225,22 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
               aria-pressed={mode === m}
               onClick={() => selectMode(m)}
             >
-              {m}
+              {ui(m)}
             </button>
           ))}
         </div>
         {mode === "Confronta" ? (
           <div className="revision-pair">
             <select
-              aria-label="Versione iniziale"
+              aria-label={ui("Versione iniziale")}
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             >
               {options()}
             </select>
             <button
-              title="Scambia versioni"
-              aria-label="Scambia versioni"
+              title={ui("Scambia versioni")}
+              aria-label={ui("Scambia versioni")}
               onClick={() => {
                 setFrom(to);
                 setTo(from);
@@ -248,7 +249,7 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
               ⇄
             </button>
             <select
-              aria-label="Versione finale"
+              aria-label={ui("Versione finale")}
               value={to}
               onChange={(e) => setTo(e.target.value)}
             >
@@ -272,7 +273,7 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
           <p role="alert">{data.error}</p>
         ) : data.rows ? (
           <div className="revision-lines">
-            {!data.rows.length && <p>File vuoto</p>}
+            {!data.rows.length && <p>{ui("File vuoto")}</p>}
             {data.rows.slice(0, limit).map((row, i) => (
               <div key={i} className="attribution">
                 <button
@@ -294,16 +295,16 @@ function Revisions({ doc, list }: { doc: DocumentTab; list: Revision[] }) {
             ))}
             {data.rows.length > limit && (
               <button onClick={() => more(limit + 1000)}>
-                Mostra altre righe
+                {ui("Mostra altre righe")}
               </button>
             )}
           </div>
         ) : data.text === undefined ? (
-          <p>Caricamento…</p>
+          <p>{ui("Caricamento…")}</p>
         ) : data.left !== undefined ? (
           <Comparison left={data.left} right={data.text} />
         ) : (
-          <pre className="revision-lines">{data.text || "File vuoto"}</pre>
+          <pre className="revision-lines">{data.text || ui("File vuoto")}</pre>
         )}
       </div>
     </div>
@@ -334,14 +335,14 @@ export function FileHistory({ doc }: { doc: DocumentTab }) {
       <div className="bar">
         <strong>{history?.path ?? doc.name}</strong>
         {history && <span>{history.revisions.length} commit</span>}
-        <button onClick={() => reload(count + 1)}>Aggiorna storico</button>
+        <button onClick={() => reload(count + 1)}>{ui("Aggiorna storico")}</button>
       </div>
       {error ? (
         <p role="alert">{error}</p>
       ) : history ? (
         <Revisions doc={doc} list={history.revisions} />
       ) : (
-        <p>Ricerca delle revisioni…</p>
+        <p>{ui("Ricerca delle revisioni…")}</p>
       )}
     </div>
   );

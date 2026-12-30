@@ -474,7 +474,7 @@ figure.zoom img {
   overflow: auto;
   margin: 14px 0;
 }
-.panel[aria-label="Grafo"] {
+.panel:is([aria-label="Grafo"],[aria-label="Graph"]) {
   width: min(1120px, 94vw);
   max-height: 94vh;
 }
@@ -1319,12 +1319,12 @@ main > .md-check {
   }
 }
 @container (min-width:890px) {
-  .app .tools button[aria-label="Immagine"] span {
+  .app .tools button:is([aria-label="Immagine"],[aria-label="Image"]) span {
     display: inline;
   }
 }
 @container (min-width:970px) {
-  .app .tools button[aria-label="Correttore"] span {
+  .app .tools button:is([aria-label="Correttore"],[aria-label="Proofreader"]) span {
     display: inline;
   }
 }
@@ -1363,15 +1363,15 @@ main > .md-check {
   .app header button {
     padding-inline: 8px;
   }
-  .app header button[aria-label="Salva con nome"] span,
-  .app header button[aria-label="Nuovo"] span {
+  .app header button:is([aria-label="Salva con nome"],[aria-label="Save as"]) span,
+  .app header button:is([aria-label="Nuovo"],[aria-label="New"]) span {
     display: none;
   }
 }
 @media (max-width: 940px) {
-  .app header button[aria-label="Apri file"] span,
-  .app header button[aria-label="Salva"] span,
-  .app header button[aria-label="Esporta"] span {
+  .app header button:is([aria-label="Apri file"],[aria-label="Open file"]) span,
+  .app header button:is([aria-label="Salva"],[aria-label="Save"]) span,
+  .app header button:is([aria-label="Esporta"],[aria-label="Export"]) span {
     display: none;
   }
 }
@@ -1420,7 +1420,7 @@ main > .md-check {
   width: 17px;
   height: 17px;
 }
-.app main:has(.mark-search) .tools [aria-label="Cerca e sostituisci"] {
+.app main:has(.mark-search) .tools :is([aria-label="Cerca e sostituisci"],[aria-label="Find and replace"]) {
   background: var(--tint);
   color: var(--brand);
 }

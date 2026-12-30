@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import {
   completeAnyWord,
   snippetCompletion,
@@ -6,30 +7,30 @@ import {
 import { syntaxTree } from "@codemirror/language";
 
 const templates = [
-  ["titolo", "# ${1:Titolo}\n\n${0}"],
-  ["sezione", "## ${1:Sezione}\n\n${0}"],
-  ["grassetto", "**${1:testo}**${0}"],
-  ["corsivo", "*${1:testo}*${0}"],
-  ["barrato", "~~${1:testo}~~${0}"],
-  ["link", "[${1:testo}](${2:destinazione})${0}"],
-  ["immagine", "![${1:descrizione}](${2:percorso})${0}"],
-  ["citazione", "> ${1:Testo}\n\n${0}"],
-  ["elenco", "- ${1:Primo elemento}\n- ${2:Secondo elemento}\n${0}"],
-  ["numerato", "1. ${1:Primo elemento}\n2. ${2:Secondo elemento}\n${0}"],
-  ["attività", "- [ ] ${1:Attività}\n${0}"],
+  [ui("titolo"), ui("# ${1:Titolo}\n\n${0}")],
+  [ui("sezione"), ui("## ${1:Sezione}\n\n${0}")],
+  [ui("grassetto"), ui("**${1:testo}**${0}")],
+  [ui("corsivo"), ui("*${1:testo}*${0}")],
+  [ui("barrato"), ui("~~${1:testo}~~${0}")],
+  ["link", ui("[${1:testo}](${2:destinazione})${0}")],
+  [ui("immagine"), ui("![${1:descrizione}](${2:percorso})${0}")],
+  [ui("citazione"), ui("> ${1:Testo}\n\n${0}")],
+  [ui("elenco"), ui("- ${1:Primo elemento}\n- ${2:Secondo elemento}\n${0}")],
+  [ui("numerato"), ui("1. ${1:Primo elemento}\n2. ${2:Secondo elemento}\n${0}")],
+  [ui("attività"), ui("- [ ] ${1:Attività}\n${0}")],
   [
-    "tabella",
-    "| ${1:Colonna A} | ${2:Colonna B} |\n| --- | --- |\n| ${3:Valore A} | ${4:Valore B} |\n\n${0}",
+    ui("tabella"),
+    ui("| ${1:Colonna A} | ${2:Colonna B} |\n| --- | --- |\n| ${3:Valore A} | ${4:Valore B} |\n\n${0}"),
   ],
-  ["codice", "```${1:javascript}\n${2:codice}\n```\n\n${0}"],
+  [ui("codice"), ui("```${1:javascript}\n${2:codice}\n```\n\n${0}")],
   [
     "mermaid",
-    "```mermaid\nflowchart LR\n    A[${1:Inizio}] --> B[${2:Fine}]\n```\n\n${0}",
+    ui("```mermaid\nflowchart LR\n    A[${1:Inizio}] --> B[${2:Fine}]\n```\n\n${0}"),
   ],
   ["formula", "$$\n${1:E=mc^2}\n$$\n\n${0}"],
-  ["nota", "[^${1:nota}]\n\n[^${1:nota}]: ${2:Testo della nota}\n${0}"],
-  ["indice", "[TOC]\n\n${0}"],
-  ["yaml", "---\ntitle: ${1:Titolo}\nauthor: ${2:Autore}\n---\n\n${0}"],
+  [ui("nota"), ui("[^${1:nota}]\n\n[^${1:nota}]: ${2:Testo della nota}\n${0}")],
+  [ui("indice"), "[TOC]\n\n${0}"],
+  ["yaml", ui("---\ntitle: ${1:Titolo}\nauthor: ${2:Autore}\n---\n\n${0}")],
 ];
 const languages = [
   "mermaid",
@@ -67,7 +68,7 @@ export function markdownSuggestions(ctx: CompletionContext) {
       options: languages.map((label) => ({
         label,
         type: "type",
-        detail: "Blocco di codice",
+        detail: ui("Blocco di codice"),
       })),
     };
   }

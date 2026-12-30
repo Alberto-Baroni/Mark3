@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useMemo, useState } from "react";
 import { Decoration, EditorView } from "@codemirror/view";
 import { StateEffect, StateField } from "@codemirror/state";
@@ -20,7 +21,7 @@ export const proofMarks = StateField.define({
           e.value.map((i) =>
             Decoration.mark({
               class: i.message ? "grammar-error" : "spell-error",
-              attributes: { title: i.message || "Ortografia · clic destro" },
+              attributes: { title: i.message || ui("Ortografia · clic destro") },
             }).range(i.from, i.to),
           ),
           true,
@@ -155,8 +156,8 @@ export function ProofSettings({ tab, prefs }: {
     }
   }
   return (
-    <section className="proof-settings" aria-label="Correttore">
-      <h3>Correttore</h3>
+    <section className="proof-settings" aria-label={ui("Correttore")}>
+      <h3>{ui("Correttore")}</h3>
       <div>
         <label>
           <input
@@ -169,7 +170,7 @@ export function ProofSettings({ tab, prefs }: {
           />{" "}
           Hunspell
         </label>
-        <label title="Salta tutte le parole scritte interamente in maiuscolo, come UI e SDK">
+        <label title={ui("Salta tutte le parole scritte interamente in maiuscolo, come UI e SDK")}>
           <input
             type="checkbox"
             checked={ignoreCaps}
@@ -178,24 +179,24 @@ export function ProofSettings({ tab, prefs }: {
               refresh();
             }}
           />{" "}
-          Ignora sigle maiuscole
+          {ui("Ignora sigle maiuscole")}
         </label>
       </div>
       <div>
         {tab && (
           <label>
-            Lingue per
+            {ui("Lingue per")}
             <select value={defaults ? "default" : "doc"}
               onChange={(e) => setDefaults(e.target.value === "default")}>
-              <option value="doc">Documento corrente</option>
-              <option value="default">Impostazioni predefinite</option>
+              <option value="doc">{ui("Documento corrente")}</option>
+              <option value="default">{ui("Impostazioni predefinite")}</option>
             </select>
           </label>
         )}
-        <span>Lingua principale</span>{" "}
+        <span>{ui("Lingua principale")}</span>{" "}
         <select
-          aria-label={defaults ? "Lingua predefinita" : "Lingua documento"}
-          title="Lingua principale per ortografia e grammatica"
+          aria-label={defaults ? ui("Lingua predefinita") : ui("Lingua documento")}
+          title={ui("Lingua principale per ortografia e grammatica")}
           value={defaults ? lang : read(doc)}
           onChange={(e) => {
             save(doc, e.target.value);
@@ -219,12 +220,12 @@ export function ProofSettings({ tab, prefs }: {
               refresh();
             }}
           >
-            Usa per repository
+            {ui("Usa per repository")}
           </button>
         )}
       </div>
-      <div role="group" aria-label="Altre lingue per l'ortografia">
-        Anche in
+      <div role="group" aria-label={ui("Altre lingue per l'ortografia")}>
+        {ui("Anche in")}
         {Object.entries(names).map(([code, name]) =>
           code === lang ? null : (
             <label key={code}>
@@ -251,15 +252,15 @@ export function ProofSettings({ tab, prefs }: {
               refresh();
             }}
           >
-            Ripristina lingue aggiuntive
+            {ui("Ripristina lingue aggiuntive")}
           </button>
         )}
       </div>
       <div>
         <button disabled={busy} onClick={setup}>
-          {lt ? "Disattiva" : "Configura"} LanguageTool
+          {lt ? ui("Disattiva") : ui("Configura")} LanguageTool
         </button>
-        <small>La grammatica usa la lingua principale. Le modifiche si salvano subito.</small>
+        <small>{ui("La grammatica usa la lingua principale. Le modifiche si salvano subito.")}</small>
       </div>
       {error && <div role="alert">{error}</div>}
     </section>
@@ -308,7 +309,7 @@ export function Proof({
     info("");
     fail("");
     if (!enabled || scope === undefined) return;
-    info("Controllo…");
+    info(ui("Controllo…"));
     const timer = setTimeout(async () => {
       try {
         const issues = await spelling(text, languages, repo, ignoreCaps);
@@ -439,25 +440,25 @@ export function Proof({
   return (
     <div className="proof">
       <div>
-        <button onClick={settings}>Impostazioni correttore</button>
-        <span>{enabled ? languages.map((k) => names[k]).join(" + ") : "Hunspell disattivato"}</span>
+        <button onClick={settings}>{ui("Impostazioni correttore")}</button>
+        <span>{enabled ? languages.map((k) => names[k]).join(" + ") : ui("Hunspell disattivato")}</span>
         {lt && (
           <button disabled={busy || !enabled} onClick={verify}>
-            {busy ? "Analisi…" : "Verifica grammatica"}
+            {busy ? ui("Analisi…") : ui("Verifica grammatica")}
           </button>
         )}
-        <button aria-label="Chiudi correttore" onClick={close}>
+        <button aria-label={ui("Chiudi correttore")} onClick={close}>
           ×
         </button>
       </div>
       {error && <div role="alert">{error}</div>}
       <div>
-        {status} {enabled && <span>{all.length} segnalazioni</span>}
+        {status} {enabled && <span>{all.length} {ui("segnalazioni")}</span>}
         {i && (
           <>
             <button onClick={() => go(index - 1)}>‹</button>
             <button onClick={() => go(all.indexOf(i))}>
-              Riga{" "}
+              {ui("Riga")}{" "}
               {
                 view.state.doc.lineAt(Math.min(i.from, view.state.doc.length))
                   .number
@@ -477,7 +478,7 @@ export function Proof({
                     });
                 }}
               >
-                {v || "Elimina"}
+                {v || ui("Elimina")}
               </button>
             ))}
             <button
@@ -490,15 +491,15 @@ export function Proof({
                   reason:
                     languages.join(", ") +
                     " · " +
-                    (i.message || "Controlla l’ortografia di " + i.word),
+                    (i.message || ui("Controlla l’ortografia di ") + i.word),
                 });
               }}
             >
-              Suggerisci correzione con IA
+              {ui("Suggerisci correzione con IA")}
             </button>
-            <button onClick={() => skip([...once, i])}>Ignora</button>
+            <button onClick={() => skip([...once, i])}>{ui("Ignora")}</button>
             <button onClick={() => ignore([...ignored, i.word.toLowerCase()])}>
-              Ignora tutte
+              {ui("Ignora tutte")}
             </button>
             {!i.message &&
               [personal, ...(scope && tab.id ? [local] : [])].map((k) => (
@@ -509,7 +510,7 @@ export function Proof({
                     refresh(rev + 1);
                   }}
                 >
-                  {k === personal ? "+ Personale" : "+ Repository"}
+                  {k === personal ? ui("+ Personale") : "+ Repository"}
                 </button>
               ))}
           </>

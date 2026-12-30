@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import * as fs from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -17,7 +18,7 @@ export async function inspect(file: string) {
   try {
     const stat = await fs.lstat(file);
     if (!stat.isFile() || stat.size > 10 * 1024 * 1024)
-      throw Error("Destinazione non valida o oltre 10 MiB");
+      throw Error(ui("Destinazione non valida o oltre 10 MiB"));
     return await fs.readFile(file);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
@@ -44,7 +45,7 @@ export async function replace(
       const disk = await inspect(file);
       if (expected === null ? disk !== null : !disk?.equals(expected))
         throw Error(
-          "File modificato o rimosso sul disco. Usa Salva con nome per conservare la tua versione.",
+          ui("File modificato o rimosso sul disco. Usa Salva con nome per conservare la tua versione."),
         );
     }
     if (expected === null) {
@@ -59,7 +60,7 @@ export class Drafts {
   private queue = Promise.resolve();
   constructor(private dir: string) {}
   update(key: string, draft?: { name: string; text: string }) {
-    if (!/^[a-f0-9-]{36}$/.test(key)) throw Error("Identificatore non valido");
+    if (!/^[a-f0-9-]{36}$/.test(key)) throw Error(ui("Identificatore non valido"));
     const file = join(this.dir, key + ".json");
     const task = this.queue.then(async () => {
       await fs.mkdir(this.dir, { recursive: true });

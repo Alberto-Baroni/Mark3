@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import MarkdownIt from "markdown-it";
 import tasks from "markdown-it-task-lists";
 import notes from "markdown-it-footnote";
@@ -34,7 +35,7 @@ export function markup(text: string, sourceLines = false) {
       .filter((l) => l.trim() === "---").length === 2 &&
     text.trimEnd().endsWith("---")
   )
-    return "<small>Metadati YAML · clic per modificare</small>";
+    return ui("<small>Metadati YAML · clic per modificare</small>");
   const root = document.createElement("div");
   const yaml = text.match(/^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/)?.[0] ?? "";
   root.innerHTML = clean.sanitize(
@@ -171,11 +172,11 @@ export async function imageSource(id: string, url: string, key: string) {
       url.length > Math.ceil((20 * 1024 * 1024) / 3) * 4 + 32 ||
       !/^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)
     )
-      return { error: "Immagine incorporata non valida o troppo grande" };
+      return { error: ui("Immagine incorporata non valida o troppo grande") };
     return { src: url };
   }
   if (/^(?:[a-z][\w+.-]*:|[\\/]{2})/i.test(url) && !/^[a-z]:[\\/]/i.test(url))
-    return { error: "Immagine esterna non disponibile offline" };
+    return { error: ui("Immagine esterna non disponibile offline") };
   return window.mark3.image(id, url, key);
 }
 
@@ -197,7 +198,7 @@ export async function enrich(
           const result = await imageSource(id, el.dataset.path!, key);
           el.removeAttribute("data-path");
           if ("error" in result) {
-            const label = el.alt || "Immagine";
+            const label = el.alt || ui("Immagine");
             const note = document.createElement("small");
             note.className = "problem";
             note.textContent = label + " · " + result.error;
@@ -212,7 +213,7 @@ export async function enrich(
             const figure = document.createElement("figure"),
               img = new Image();
             img.src = svgUrl(svg);
-            img.alt = "Diagramma Mermaid";
+            img.alt = ui("Diagramma Mermaid");
             figure.append(img);
             if (!exporting)
               for (const label of ["Zoom", "SVG", "PNG"]) {
@@ -229,7 +230,7 @@ export async function enrich(
                       );
                     } catch (e) {
                       b.title = String(e);
-                      b.textContent = "Errore";
+                      b.textContent = ui("Errore");
                     }
                 };
                 figure.append(b);

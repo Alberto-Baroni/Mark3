@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
@@ -10,7 +10,7 @@ async function test() {
   const repo = path.join(dir, "repo");
   await fs.mkdir(repo);
   const launch = (exe) =>
-    _electron.launch(
+    launchItalian(
       exe
         ? {
             executablePath: path.resolve(exe),
@@ -198,7 +198,9 @@ async function test() {
       ["123-a", "456-b", "789-c"],
     );
     await keys("Escape");
+    await source.focus();
     await keys("Control+z");
+    assert.equal(await source.locator(".cm-line").nth(1).textContent(), "b456z");
     await keys("Control+Home");
     await keys("Control+f");
     await panel.locator("select").selectOption("text");
@@ -215,6 +217,7 @@ async function test() {
       "singolo",
     );
     await keys("Escape");
+    await source.focus();
     await keys("Control+z");
     await keys("Control+a");
     await keys("Backspace");

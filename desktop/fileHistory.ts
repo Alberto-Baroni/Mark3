@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { execFile } from "node:child_process";
 import { dirname, relative, sep } from "node:path";
 import { normalize, encode } from "./storage";
@@ -45,14 +46,14 @@ function run(cwd: string, args: string[], input?: string): Promise<string> {
       (error, stdout, stderr) => {
         if (!error) return ok(stdout);
         if (error.code === "ENOENT")
-          return fail(Error("Git non trovato nel PATH."));
+          return fail(Error(ui("Git non trovato nel PATH.")));
         if (stderr.includes("not a git repository"))
-          return fail(Error("Questo file non appartiene a un repository Git."));
+          return fail(Error(ui("Questo file non appartiene a un repository Git.")));
         if (
           stderr.includes("does not have any commits yet") ||
           stderr.includes("bad revision")
         )
-          return fail(Error("Nessun commit disponibile nel repository."));
+          return fail(Error(ui("Nessun commit disponibile nel repository.")));
         fail(Error(stderr.trim() || error.message));
       },
     );
@@ -95,11 +96,11 @@ export async function fileHistory(file: string) {
   }
   if (!revisions.length)
     throw Error(
-      "Nessuna versione registrata per questo percorso nel ramo corrente. Verifica che il file sia stato incluso in un commit.",
+      ui("Nessuna versione registrata per questo percorso nel ramo corrente. Verifica che il file sia stato incluso in un commit."),
     );
   function revision(sha: string) {
     const found = revisions.find((r) => r.sha === sha);
-    if (!found) throw Error("Revisione non disponibile per questo file");
+    if (!found) throw Error(ui("Revisione non disponibile per questo file"));
     return found;
   }
   return {
@@ -158,9 +159,9 @@ export async function fileHistory(file: string) {
             if (/^0+$/.test(row.sha))
               Object.assign(row, {
                 sha: "",
-                author: "Modifica locale",
+                author: ui("Modifica locale"),
                 date: "",
-                subject: "Riga non ancora inclusa in un commit",
+                subject: ui("Riga non ancora inclusa in un commit"),
               });
             rows.push(row);
             row = undefined;

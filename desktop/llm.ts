@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { BrowserWindow, ipcMain } from "electron";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -43,8 +44,8 @@ function privateIP(ip: string) {
 export async function endpoint(s: Settings) {
   const provider = cloudProvider(s.profile);
   if (provider) {
-    if (s.base !== provider.base) throw Error("Indirizzo API non consentito.");
-    if (!s.key.trim()) throw Error("Inserisci la chiave API di " + provider.name + " in Impostazioni → Assistente IA.");
+    if (s.base !== provider.base) throw Error(ui("Indirizzo API non consentito."));
+    if (!s.key.trim()) throw Error(ui("Inserisci la chiave API di ") + provider.name + ui(" in Impostazioni → Assistente IA."));
     const url = new URL(provider.base);
     return { address: url.hostname, host: url.hostname, url, path: url.pathname };
   }
@@ -52,7 +53,7 @@ export async function endpoint(s: Settings) {
   try {
     u = new URL(s.base);
   } catch {
-    throw Error("Inserisci un URL base valido, inclusa la porta.");
+    throw Error(ui("Inserisci un URL base valido, inclusa la porta."));
   }
   if (
     !["http:", "https:"].includes(u.protocol) ||
@@ -63,22 +64,22 @@ export async function endpoint(s: Settings) {
     !/^\/[a-z0-9._~/-]*$/i.test(u.pathname)
   )
     throw Error(
-      "Usa un indirizzo HTTP o HTTPS senza credenziali, query o frammenti.",
+      ui("Usa un indirizzo HTTP o HTTPS senza credenziali, query o frammenti."),
     );
   const host = u.hostname.replace(/^\[|\]$/g, "");
   let address = host === "localhost" ? "127.0.0.1" : host;
   if (s.profile === "dgx") {
     if (!isIP(host)) {
       if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(host))
-        throw Error("Nome host non valido");
+        throw Error(ui("Nome host non valido"));
       const addresses = await lookup(host, { all: true });
       address = addresses.find((a) => privateIP(a.address))?.address ?? "";
     }
     if (!privateIP(address))
-      throw Error("Custom OpenAI API richiede un indirizzo IP di rete privata.");
+      throw Error(ui("Custom OpenAI API richiede un indirizzo IP di rete privata."));
   } else if (!["127.0.0.1", "::1"].includes(address))
     throw Error(
-      "Usa localhost o 127.0.0.1. Per la rete privata scegli Custom OpenAI API.",
+      ui("Usa localhost o 127.0.0.1. Per la rete privata scegli Custom OpenAI API."),
     );
   const path = u.pathname.replace(/\/+$/, "") || "/v1";
   return { address, host, url: u, path };
@@ -89,9 +90,9 @@ export async function query(
   g: Generation | undefined,
   signal: AbortSignal,
 ): Promise<LlmResult> {
-  if (g && !s.model) throw Error("Seleziona un modello.");
+  if (g && !s.model) throw Error(ui("Seleziona un modello."));
   if (g && /(?:-|:)cloud$/i.test(s.model))
-    throw Error("Scegli un modello locale.");
+    throw Error(ui("Scegli un modello locale."));
   const format =
     g?.kind === "mermaid"
       ? "Return ONLY valid Mermaid source without Markdown fences, comments or explanations. Use simple syntax, quote flowchart labels, one statement per line. Do not output HTML, directives, links or click actions."
@@ -140,13 +141,13 @@ export async function query(
         : choice.finish_reason === "length" };
     }
   } catch {
-    throw Error("Risposta vuota o incompatibile con il server selezionato.");
+    throw Error(ui("Risposta vuota o incompatibile con il server selezionato."));
   }
 }
 
 export async function embed(s: Settings, input: string[], signal: AbortSignal) {
   if (cloudProvider(s.profile) || !s.model || /(?:-|:)cloud$/i.test(s.model))
-    throw Error("Scegli un modello di embedding locale.");
+    throw Error(ui("Scegli un modello di embedding locale."));
   const data = await api(
     s,
     "/embeddings",
@@ -163,11 +164,11 @@ export async function embed(s: Settings, input: string[], signal: AbortSignal) {
     .length(input.length)
     .safeParse(data.data);
   if (!result.success)
-    throw Error("Risposta embeddings non valida. Verifica il modello scelto.");
+    throw Error(ui("Risposta embeddings non valida. Verifica il modello scelto."));
   return result.data
     .sort((a, b) => a.index - b.index)
     .map((row, i) => {
-      if (row.index !== i) throw Error("Indici embeddings non validi.");
+      if (row.index !== i) throw Error(ui("Indici embeddings non validi."));
       return row.embedding;
     });
 }
@@ -215,12 +216,12 @@ async function api(
                 status +
                 " · " +
                 (status === 401 || status === 403
-                  ? "Verifica la chiave API."
+                  ? ui("Verifica la chiave API.")
                   : status === 429
-                    ? "Limite di richieste o quota API esaurita. Verifica la quota o riprova più tardi."
+                    ? ui("Limite di richieste o quota API esaurita. Verifica la quota o riprova più tardi.")
                   : status >= 300 && status < 400
-                    ? "Reindirizzamento bloccato."
-                    : "Verifica il percorso API, il modello e il contesto."),
+                    ? ui("Reindirizzamento bloccato.")
+                    : ui("Verifica il percorso API, il modello e il contesto.")),
             ),
           );
           return;
@@ -230,18 +231,18 @@ async function api(
         res.on("data", (part: Buffer) => {
           bytes += part.length;
           if (bytes > 4 * 1024 * 1024) {
-            reject(Error("Risposta oltre 4 MiB."));
+            reject(Error(ui("Risposta oltre 4 MiB.")));
             res.destroy();
             return;
           }
           chunks.push(part);
         });
-        res.on("error", () => reject(Error("Risposta interrotta.")));
+        res.on("error", () => reject(Error(ui("Risposta interrotta."))));
         res.on("end", () => {
           try {
             resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
           } catch {
-            reject(Error("Risposta JSON non valida."));
+            reject(Error(ui("Risposta JSON non valida.")));
           }
         });
       },
@@ -249,7 +250,7 @@ async function api(
     req.on("error", () =>
       reject(
         Error(
-          "Connessione non riuscita. Controlla server, porta e certificato HTTPS.",
+          ui("Connessione non riuscita. Controlla server, porta e certificato HTTPS."),
         ),
       ),
     );
@@ -261,11 +262,11 @@ export function setupLlm(win: BrowserWindow) {
   ipcMain.handle("llm-key", async (_, options: unknown, action: unknown) => {
     const settings = config.safeParse(options);
     if (!settings.success || (action !== "save" && action !== "remove" && action !== "status"))
-      return { error: "Verifica indirizzo e chiave API." };
+      return { error: ui("Verifica indirizzo e chiave API.") };
     try {
       return { saved: await manageKey(settings.data, action) };
     } catch {
-      return { error: "Operazione sulla chiave non riuscita. Verifica la cifratura e i permessi del profilo." };
+      return { error: ui("Operazione sulla chiave non riuscita. Verifica la cifratura e i permessi del profilo.") };
     }
   });
   let active: AbortController | undefined;
@@ -276,11 +277,11 @@ export function setupLlm(win: BrowserWindow) {
   ipcMain.handle(
     "llm",
     async (_, options: unknown, input: unknown): Promise<LlmResult> => {
-      if (active) return { error: "Richiesta già in corso." };
+      if (active) return { error: ui("Richiesta già in corso.") };
       const settings = config.safeParse(options);
       const task = generation.optional().safeParse(input);
       if (!settings.success || !task.success)
-        return { error: "Verifica indirizzo, chiave e lunghezza del testo." };
+        return { error: ui("Verifica indirizzo, chiave e lunghezza del testo.") };
       const controller = (active = new AbortController());
       const timer = setTimeout(
         () => controller.abort("timeout"),
@@ -293,12 +294,12 @@ export function setupLlm(win: BrowserWindow) {
           return {
             error:
               controller.signal.reason === "timeout"
-                ? "Tempo di attesa esaurito."
-                : "Richiesta annullata.",
+                ? ui("Tempo di attesa esaurito.")
+                : ui("Richiesta annullata."),
           };
         return {
           error: (e as NodeJS.ErrnoException).code
-            ? "Server non raggiungibile. Verifica l’indirizzo."
+            ? ui("Server non raggiungibile. Verifica l’indirizzo.")
             : String((e as Error).message),
         };
       } finally {

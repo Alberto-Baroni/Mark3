@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, join, isAbsolute } from "node:path";
@@ -40,7 +41,7 @@ export function language(
     pending.clear();
   }
   win.on("closed", () => {
-    stop(Error("Chiusura"));
+    stop(Error(ui("Chiusura")));
     child?.kill();
   });
   ipcMain.handle("proof-scope", () => session()?.root || "");
@@ -58,10 +59,10 @@ export function language(
         suggest.length > 80 ||
         words.some((w) => typeof w !== "string" || w.length > 80)
       )
-        throw Error("Parametri Hunspell non validi");
+        throw Error(ui("Parametri Hunspell non validi"));
       const key = languages.join(",");
       if (!worker || current !== key) {
-        stop(Error("Lingua cambiata"));
+        stop(Error(ui("Lingua cambiata")));
         current = key;
         const base = app.isPackaged
           ? process.resourcesPath
@@ -80,7 +81,7 @@ export function language(
           if (worker === w) stop(err);
         });
         w.on("exit", () => {
-          if (worker === w) stop(Error("Hunspell terminato"));
+          if (worker === w) stop(Error(ui("Hunspell terminato")));
         });
         w.on("message", ({ id, result, error }) => {
           const job = pending.get(id);
@@ -102,7 +103,7 @@ export function language(
     if (action === "select") {
       const choice = await dialog.showOpenDialog(win, {
         title:
-          "Seleziona languagetool-commandline.jar da una distribuzione attendibile",
+          ui("Seleziona languagetool-commandline.jar da una distribuzione attendibile"),
         properties: ["openFile"],
         filters: [{ name: "LanguageTool", extensions: ["jar"] }],
       });
@@ -113,7 +114,7 @@ export function language(
           !isAbsolute(file) ||
           file.startsWith("\\\\")
         )
-          throw Error("Seleziona languagetool-commandline.jar su disco locale");
+          throw Error(ui("Seleziona languagetool-commandline.jar su disco locale"));
         await writeFile(config, file);
       }
     } else if (action === "disable") {
@@ -125,12 +126,12 @@ export function language(
   ipcMain.handle("grammar", async (_, lang: string, text: string) => {
     const jar = await configured();
     if (!jar || !dictionaries.has(lang) || typeof text !== "string")
-      throw Error("Configura LanguageTool");
+      throw Error(ui("Configura LanguageTool"));
     if (text.length > 200000)
       throw Error(
-        "LanguageTool supporta fino a 200.000 caratteri per verifica",
+        ui("LanguageTool supporta fino a 200.000 caratteri per verifica"),
       );
-    if (child) throw Error("Verifica già in corso");
+    if (child) throw Error(ui("Verifica già in corso"));
     return new Promise<Match[]>((resolve, reject) => {
       child = execFile(
         "java",
@@ -152,14 +153,14 @@ export function language(
           if (error)
             return reject(
               Error(
-                "Verifica Java e LanguageTool. " +
+                ui("Verifica Java e LanguageTool. ") +
                   (err || error.message).slice(-300),
               ),
             );
           try {
             resolve(JSON.parse(out).matches);
           } catch {
-            reject(Error("Risposta LanguageTool non valida"));
+            reject(Error(ui("Risposta LanguageTool non valida")));
           }
         },
       );

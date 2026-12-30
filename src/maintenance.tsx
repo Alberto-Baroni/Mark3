@@ -1,3 +1,4 @@
+import { ui, language } from "./locale";
 import { useEffect, useState } from "react";
 import type { Policy, Report } from "../desktop/maintenance";
 import type { MaintenanceRequest } from "../desktop/vectorService";
@@ -7,7 +8,7 @@ import "./maintenance.css";
 function format(bytes: number) {
   if (bytes < 1000) return bytes + " B";
   const mb = bytes >= 1e6;
-  return (bytes / (mb ? 1e6 : 1000)).toLocaleString("it-IT", {
+  return (bytes / (mb ? 1e6 : 1000)).toLocaleString(language, {
     maximumFractionDigits: 2,
   }) + (mb ? " MB" : " KB");
 }
@@ -20,7 +21,7 @@ export function Maintenance() {
   const [pending, confirmRemoval] = useState("");
   async function run(operation: MaintenanceRequest["operation"]) {
     wait(true);
-    notify("Operazione in corso…");
+    notify(ui("Operazione in corso…"));
     try {
       const { profile, base, model } = vectorSettings();
       const result = await window.mark3.maintenance({
@@ -31,9 +32,9 @@ export function Maintenance() {
       confirmRemoval("");
       edit(result.policy);
       notify(operation.action === "status" || operation.action === "list" ? "" :
-        operation.action === "delete" ? "Indice eliminato. Puoi compattare il database per recuperare lo spazio su disco." :
-        (operation.action === "save" ? "Preferenze salvate. " : "") +
-        "Indici rimossi: " + result.removed + " · Spazio recuperato: " +
+        operation.action === "delete" ? ui("Indice eliminato. Puoi compattare il database per recuperare lo spazio su disco.") :
+        (operation.action === "save" ? ui("Preferenze salvate. ") : "") +
+        ui("Indici rimossi: ") + result.removed + ui(" · Spazio recuperato: ") +
         format(result.recovered) + (result.warning ? " · " + result.warning : ""));
     } catch (error) {
       notify(String(error));
@@ -45,43 +46,40 @@ export function Maintenance() {
   const dirty = JSON.stringify(policy) !== JSON.stringify(report?.policy);
   return (
     <section className="maintenance">
-      <h3>Archiviazione e manutenzione</h3>
+      <h3>{ui("Archiviazione e manutenzione")}</h3>
       {report?.entries ? (
         <fieldset disabled={busy} className="index-manager">
           <div className="bar">
-            <h4>Gestisci indici ({report.indexes})</h4>
+            <h4>{ui("Gestisci indici (")}{report.indexes})</h4>
             <button onClick={() => { show({ ...report, entries: undefined }); notify(""); confirmRemoval(""); }}>
-              Torna alla manutenzione
+              {ui("Torna alla manutenzione")}
             </button>
           </div>
-          {!report.entries.length ? <p>Nessun indice salvato.</p> : <>
-            <p>Spazio stimato per dati e vettori, escluse le strutture interne di SQLite.
-              Gli indici più grandi sono in cima.</p>
+          {!report.entries.length ? <p>{ui("Nessun indice salvato.")}</p> : <>
+            <p>{ui("Spazio stimato per dati e vettori, escluse le strutture interne di SQLite. Gli indici più grandi sono in cima.")}</p>
             {report.entries.some(item => !item.repository) && <p>
-              Per gli indici precedenti, riapri il repository e seleziona il modello in Ricerca vettoriale
-              per identificarli. In assenza di uno storico, la data indica la prima rilevazione.
+              {ui("Per gli indici precedenti, riapri il repository e seleziona il modello in Ricerca vettoriale per identificarli. In assenza di uno storico, la data indica la prima rilevazione.")}
             </p>}
             <div className="index-list">
               {report.entries.map(item => (
                 <div key={item.scope} className="index-entry">
                   <div className="bar">
-                    <strong>{item.repository || "Repository non identificato"}</strong>
+                    <strong>{item.repository || ui("Repository non identificato")}</strong>
                     <strong>{format(item.bytes)}</strong>
                   </div>
-                  <div>{item.model || "Modello non identificato"} {item.profile && " · " + item.profile}
+                  <div>{item.model || ui("Modello non identificato")} {item.profile && " · " + item.profile}
                     {" · "}<code title={item.scope}>{item.scope.slice(0, 10)}</code>
-                    {item.active && <strong> · Attivo</strong>}
+                    {item.active && <strong> {ui("· Attivo")}</strong>}
                   </div>
                   <div className="bar">
-                    <small>Ultimo utilizzo · {new Date(item.used).toLocaleString("it-IT")}
-                      <br />Documenti {item.files} · Frammenti {item.chunks}</small>
-                    {pending !== item.scope && <button onClick={() => confirmRemoval(item.scope)}>Elimina</button>}
+                    <small>{ui("Ultimo utilizzo ·")} {new Date(item.used).toLocaleString(language)}
+                      <br />{ui("Documenti")} {item.files} {ui("· Frammenti")} {item.chunks}</small>
+                    {pending !== item.scope && <button onClick={() => confirmRemoval(item.scope)}>{ui("Elimina")}</button>}
                   </div>
                   {pending === item.scope && <div className="index-confirm">
-                    <p>Eliminare questo indice{item.active ? " attivo" : ""}? I documenti restano intatti.
-                      Per cercare di nuovo dovrai rigenerare gli embedding.</p>
-                    <button onClick={() => confirmRemoval("")}>Annulla</button>
-                    <button onClick={() => void run({ action: "delete", scope: item.scope })}>Conferma eliminazione</button>
+                    <p>{ui("Eliminare questo indice")}{item.active ? ui(" attivo") : ""}{ui("? I documenti restano intatti. Per cercare di nuovo dovrai rigenerare gli embedding.")}</p>
+                    <button onClick={() => confirmRemoval("")}>{ui("Annulla")}</button>
+                    <button onClick={() => void run({ action: "delete", scope: item.scope })}>{ui("Conferma eliminazione")}</button>
                   </div>}
                 </div>
               ))}
@@ -90,19 +88,19 @@ export function Maintenance() {
         </fieldset>
       ) : report && policy && <>
         <div className="bar">
-          <strong>Database vettoriale</strong>
+          <strong>{ui("Database vettoriale")}</strong>
           <span>{format(report.bytes)} / {report.policy.mb} MB</span>
         </div>
-        <progress aria-label="Spazio occupato" value={report.bytes} max={report.policy.mb * 1e6} />
-        <small>{format(report.free)} riutilizzabili · Tutti i repository e i modelli</small>
+        <progress aria-label={ui("Spazio occupato")} value={report.bytes} max={report.policy.mb * 1e6} />
+        <small>{format(report.free)} {ui("riutilizzabili · Tutti i repository e i modelli")}</small>
         <div className="storage-counts">
-          <span><b>{report.indexes}</b>Indici</span>
-          <span><b>{report.files}</b>Documenti indicizzati</span>
-          <span><b>{report.chunks}</b>Frammenti</span>
+          <span><b>{report.indexes}</b>{ui("Indici")}</span>
+          <span><b>{report.files}</b>{ui("Documenti indicizzati")}</span>
+          <span><b>{report.chunks}</b>{ui("Frammenti")}</span>
         </div>
-        {report.over && <p role="alert">Limite superato. {report.protectedIndex
-          ? "L’indice attivo resta protetto. Puoi aumentare il limite o rimuoverlo da Ricerca vettoriale."
-          : "Esegui la pulizia o aumenta il limite."}</p>}
+        {report.over && <p role="alert">{ui("Limite superato.")} {report.protectedIndex
+          ? ui("L’indice attivo resta protetto. Puoi aumentare il limite o rimuoverlo da Ricerca vettoriale.")
+          : ui("Esegui la pulizia o aumenta il limite.")}</p>}
         <form onSubmit={(event) => {
           event.preventDefault();
           void run({ action: "save", policy });
@@ -110,31 +108,30 @@ export function Maintenance() {
           <fieldset disabled={busy}>
             <label><input type="checkbox" checked={policy.enabled}
               onChange={e => edit({ ...policy, enabled: e.target.checked })} />
-              Pulizia automatica</label>
+              {ui("Pulizia automatica")}</label>
             <div>
-              <label>Giorni di inattività
+              <label>{ui("Giorni di inattività")}
                 <input type="number" min="1" max="3650" required value={policy.days || ""}
                   onChange={e => edit({ ...policy, days: Number(e.target.value) })} />
               </label>
-              <label>Limite (MB)
+              <label>{ui("Limite (MB)")}
                 <input type="number" min="1" max="100000" required value={policy.mb || ""}
                   onChange={e => edit({ ...policy, mb: Number(e.target.value) })} />
               </label>
             </div>
-            <p>La pulizia rimuove gli indici scaduti, poi quelli usati meno di recente fino a rientrare nel limite.
-              {report.protectedIndex ? " L’indice attivo è protetto." : " Nessun indice attivo."}
-              {" "}I documenti restano intatti. Gli indici rimossi andranno rigenerati.</p>
-            <p>Se attiva, la pulizia si esegue al salvataggio delle preferenze e dopo le operazioni vettoriali.
-              La compattazione restituisce al disco lo spazio libero.</p>
-            <button type="submit" className="primary" disabled={!dirty}>Salva preferenze</button>
-            <button type="button" disabled={dirty} onClick={() => void run({ action: "list" })}>Gestisci indici</button>
-            <button type="button" disabled={dirty} onClick={() => void run({ action: "clean" })}>Pulisci ora</button>
-            <button type="button" disabled={dirty} onClick={() => void run({ action: "compact" })}>Compatta database</button>
+            <p>{ui("La pulizia rimuove gli indici scaduti, poi quelli usati meno di recente fino a rientrare nel limite.")}
+              {report.protectedIndex ? ui(" L’indice attivo è protetto.") : ui(" Nessun indice attivo.")}
+              {" "}{ui("I documenti restano intatti. Gli indici rimossi andranno rigenerati.")}</p>
+            <p>{ui("Se attiva, la pulizia si esegue al salvataggio delle preferenze e dopo le operazioni vettoriali. La compattazione restituisce al disco lo spazio libero.")}</p>
+            <button type="submit" className="primary" disabled={!dirty}>{ui("Salva preferenze")}</button>
+            <button type="button" disabled={dirty} onClick={() => void run({ action: "list" })}>{ui("Gestisci indici")}</button>
+            <button type="button" disabled={dirty} onClick={() => void run({ action: "clean" })}>{ui("Pulisci ora")}</button>
+            <button type="button" disabled={dirty} onClick={() => void run({ action: "compact" })}>{ui("Compatta database")}</button>
           </fieldset>
         </form>
       </>}
       <div role="status">{message}</div>
-      {!busy && !report && <button onClick={() => void run({ action: "status" })}>Riprova</button>}
+      {!busy && !report && <button onClick={() => void run({ action: "status" })}>{ui("Riprova")}</button>}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -8,7 +8,7 @@ async function test() {
   const repo = path.join(dir, "sample");
   await fs.cp("examples", repo, { recursive: true });
   const profile = "--user-data-dir=" + path.join(dir, "profile");
-  const app = await _electron.launch(
+  const app = await launchItalian(
     process.argv[2]
       ? { executablePath: path.resolve(process.argv[2]), args: [profile] }
       : { args: [".", profile] },

@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -7,7 +7,7 @@ async function test() {
   const dir = await fs.mkdtemp(path.resolve(".test-theme-"));
   const file = path.join(dir, "forest.css");
   async function launch(check) {
-    const app = await _electron.launch({
+    const app = await launchItalian({
       args: [".", "--user-data-dir=" + path.join(dir, "profile")],
     });
     try {

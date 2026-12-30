@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { X, ArrowUpFromLine } from "lucide-react";
 import React, { useState } from "react";
 import { Graph } from "./graph";
@@ -8,6 +9,8 @@ import type { DocumentTab } from "./editor";
 import { publicationFormats, type Entry, type Publication } from "../desktop/links";
 import { publish } from "./export";
 import { FileHistory } from "./history";
+
+let pendingLanguage = window.mark3.preference;
 
 type Props = {
   proofPreferences: ProofPreferences;
@@ -42,13 +45,14 @@ export function Panel({
   hasCustomTheme,
 }: Props) {
   const [category, selectCategory] = useState(startWithProof ? "Correttore" : "Aspetto ed editor");
+  const [preference, setPreference] = useState(pendingLanguage);
   const [info, setInfo] = useState(""),
     [busy, wait] = useState(false),
     [value, set] = useState("");
   const active = tab?.id ?? "";
   const [ids, select] = useState<string[]>(tab ? [tab.id ?? tab.key] : []);
   const [o, options] = useState<Publication>({
-    title: "Manuale",
+    title: ui("Manuale"),
     format: "pdf",
     numbers: false,
     cover: false,
@@ -59,9 +63,9 @@ export function Panel({
   });
   async function run(fn: () => Promise<string | undefined>) {
     wait(true);
-    setInfo("Operazione in corso…");
+    setInfo(ui("Operazione in corso…"));
     try {
-      setInfo((await fn()) ?? "Annullato");
+      setInfo((await fn()) ?? ui("Annullato"));
     } catch (e) {
       setInfo(String(e));
     } finally {
@@ -70,38 +74,38 @@ export function Panel({
   }
   async function change(action: string) {
     if (tabs.some((t) => t.dirty))
-      throw Error("Salva le schede modificate prima di aggiornare i file.");
+      throw Error(ui("Salva le schede modificate prima di aggiornare i file."));
     if (!(await window.mark3.change(active, value, action))) return;
     await reset(action === "move" ? value : undefined);
-    return "Operazione completata";
+    return ui("Operazione completata");
   }
   const git: Record<string, string> = {
-    stage: "Prepara file attivo",
-    status: "Stato",
-    history: "Cronologia",
-    diff: "Differenze",
+    stage: ui("Prepara file attivo"),
+    status: ui("Stato"),
+    history: ui("Cronologia"),
+    diff: ui("Differenze"),
     branches: "Branch",
-    branch: "Nuovo branch",
-    switch: "Cambia branch",
-    commit: "Commit staging",
+    branch: ui("Nuovo branch"),
+    switch: ui("Cambia branch"),
+    commit: ui("Commit staging"),
     pull: "Pull",
     push: "Push",
-    clone: "Clona",
+    clone: ui("Clona"),
   };
   return (
     <div className="veil">
-      <div className="panel" role="dialog" aria-modal="true" aria-label={panel}>
+      <div className="panel" role="dialog" aria-modal="true" aria-label={ui(panel)}>
         <div className="bar">
-          <h2>{panel}</h2>
+          <h2>{ui(panel)}</h2>
           <button autoFocus disabled={busy} onClick={close}>
             <X />
-            Chiudi
+            {ui("Chiudi")}
           </button>
         </div>
         <fieldset disabled={busy}>
           {panel === "Impostazioni" && (
             <div className="preferences">
-              <div role="group" aria-label="Sezioni impostazioni">
+              <div role="group" aria-label={ui("Sezioni impostazioni")}>
                 {["Aspetto ed editor", "Correttore", "Assistente IA", "Ricerca vettoriale", "Archiviazione"].map((item) => (
                   <button
                     key={item}
@@ -111,18 +115,34 @@ export function Panel({
                       setInfo("");
                     }}
                   >
-                    {item}
+                    {ui(item)}
                   </button>
                 ))}
               </div>
               {category === "Aspetto ed editor" && (
                 <>
+                  <label>
+                    {ui("Lingua dell’interfaccia")}
+                    <select value={preference} onChange={(event) => {
+                      const next = event.target.value as typeof preference;
+                      run(async () => {
+                        await window.mark3.setLanguage(next);
+                        pendingLanguage = next;
+                        setPreference(next);
+                        return ui("La lingua cambierà al prossimo avvio di Mark3.");
+                      });
+                    }}>
+                      <option value="system">{ui("Lingua di sistema")}</option>
+                      <option value="it">Italiano</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
                   {appearance}
-                  <h3>Tema CSS locale</h3>
+                  <h3>{ui("Tema CSS locale")}</h3>
                   <small>
                     {hasCustomTheme
-                      ? "Tema personalizzato attivo. Ricarica il CSS se modifichi il file. Per rimuoverlo premi Maiusc+Esc."
-                      : "Mark3 salva una copia del CSS e la applica anche ai prossimi avvii."}
+                      ? ui("Tema personalizzato attivo. Ricarica il CSS se modifichi il file. Per rimuoverlo premi Maiusc+Esc.")
+                      : ui("Mark3 salva una copia del CSS e la applica anche ai prossimi avvii.")}
                   </small>
                   <div>
                     <button
@@ -131,21 +151,21 @@ export function Panel({
                           const css = await window.mark3.css();
                           if (css) {
                             theme(css);
-                            return "Tema applicato e salvato";
+                            return ui("Tema applicato e salvato");
                           }
                         })
                       }
                     >
-                      Carica CSS
+                      {ui("Carica CSS")}
                     </button>
                     <button
                       disabled={!hasCustomTheme}
                       onClick={() => {
                         theme("");
-                        setInfo("Tema ripristinato");
+                        setInfo(ui("Tema ripristinato"));
                       }}
                     >
-                      Ripristina tema
+                      {ui("Ripristina tema")}
                     </button>
                   </div>
                 </>
@@ -165,16 +185,14 @@ export function Panel({
           {panel === "Git" && (
             <>
               <button className="primary" disabled={!tab} onClick={showHistory}>
-                Storico file
+                {ui("Storico file")}
               </button>{" "}
-              <span>Blame e confronto tra revisioni</span>
+              <span>{ui("Blame e confronto tra revisioni")}</span>
               <p>
-                Indica il nome del branch, il messaggio del commit o un URL
-                HTTPS per la clonazione. Il commit include solo le modifiche già
-                preparate in Git.
+                {ui("Indica il nome del branch, il messaggio del commit o un URL HTTPS per la clonazione. Il commit include solo le modifiche già preparate in Git.")}
               </p>
               <input
-                placeholder="Branch, messaggio o URL"
+                placeholder={ui("Branch, messaggio o URL")}
                 value={value}
                 onChange={(e) => set(e.target.value)}
               />
@@ -187,14 +205,14 @@ export function Panel({
                         ["pull", "switch", "branch"].includes(cmd) &&
                         tabs.some((t) => t.dirty)
                       )
-                        throw Error("Salva prima le modifiche.");
+                        throw Error(ui("Salva prima le modifiche."));
                       const result = await window.mark3.git(
                         cmd,
                         cmd === "stage" ? active : value,
                       );
                       if (
                         ["pull", "switch", "branch"].includes(cmd) &&
-                        result !== "Annullato"
+                        result !== ui("Annullato")
                       )
                         await reset();
                       return result;
@@ -209,12 +227,10 @@ export function Panel({
           {panel === "Organizza" && (
             <>
               <p>
-                {active || "Seleziona un documento"} · Indica un percorso
-                relativo in una cartella esistente. Le schede salvate saranno
-                chiuse.
+                {active || ui("Seleziona un documento")} {ui("· Indica un percorso relativo in una cartella esistente. Le schede salvate saranno chiuse.")}
               </p>
               <input
-                placeholder="Guide/Nuovo titolo.md"
+                placeholder={ui("Guide/Nuovo titolo.md")}
                 value={value}
                 onChange={(e) => set(e.target.value)}
               />
@@ -222,16 +238,16 @@ export function Panel({
                 disabled={!active || !value}
                 onClick={() => run(() => change("move"))}
               >
-                Rinomina o sposta
+                {ui("Rinomina o sposta")}
               </button>
               <button
                 disabled={!active}
                 onClick={() => run(() => change("delete"))}
               >
-                Elimina
+                {ui("Elimina")}
               </button>
               <button onClick={() => run(() => change("undo"))}>
-                Ripristina ultima operazione
+                {ui("Ripristina ultima operazione")}
               </button>
             </>
           )}
@@ -239,26 +255,26 @@ export function Panel({
             <>
               <div className="bar">
                 <select
-                  aria-label="Formato"
+                  aria-label={ui("Formato")}
                   value={o.format}
                   onChange={(e) => options({ ...o, format: e.target.value })}
                 >
                   {publicationFormats.map(
                     (v) => (
                       <option key={v} value={v}>
-                        {v === "site" ? "Sito offline" : v.toUpperCase()}
+                        {v === "site" ? ui("Sito offline") : v.toUpperCase()}
                       </option>
                     ),
                   )}
                 </select>
                 <input
-                  aria-label="Titolo"
+                  aria-label={ui("Titolo")}
                   value={o.title}
                   onChange={(e) => options({ ...o, title: e.target.value })}
                 />
               </div>
               {o.format === "mobi" && (
-                <p>Per esportare in MOBI serve Calibre (ebook-convert).</p>
+                <p>{ui("Per esportare in MOBI serve Calibre (ebook-convert).")}</p>
               )}
               {o.format !== "md" &&
                 (["cover", "toc", "numbers"] as const).map((k, i) => (
@@ -268,12 +284,12 @@ export function Panel({
                       checked={o[k]}
                       onChange={() => options({ ...o, [k]: !o[k] })}
                     />
-                    {["Copertina", "Indice", "Numerazione"][i]}
+                    {[ui("Copertina"), ui("Indice"), ui("Numerazione")][i]}
                   </label>
                 ))}
               {o.format === "pdf" && (
                 <div className="bar">
-                  Margini (mm)
+                  {ui("Margini (mm)")}
                   <input
                     type="number"
                     min={0}
@@ -281,7 +297,7 @@ export function Panel({
                     value={o.margin}
                     onChange={(e) => options({ ...o, margin: +e.target.value })}
                   />
-                  Piè di pagina
+                  {ui("Piè di pagina")}
                   <input
                     value={o.footer}
                     onChange={(e) => options({ ...o, footer: e.target.value })}
@@ -295,15 +311,14 @@ export function Panel({
                     checked={o.template}
                     onChange={() => options({ ...o, template: !o.template })}
                   />
-                  Scegli un modello Word
+                  {ui("Scegli un modello Word")}
                 </label>
               )}
               <p>
-                Capitoli · {ids.length} selezionati. Include il testo corrente
-                delle schede aperte.
+                {ui("Capitoli ·")} {ids.length} {ui("selezionati. Include il testo corrente delle schede aperte.")}
               </p>
-              <button onClick={() => select(files)}>Tutto il repository</button>
-              <button onClick={() => select([])}>Deseleziona</button>
+              <button onClick={() => select(files)}>{ui("Tutto il repository")}</button>
+              <button onClick={() => select([])}>{ui("Deseleziona")}</button>
               <div className="chapters">
                 {[
                   ...new Set([
@@ -329,7 +344,7 @@ export function Panel({
                     </label>
                     {i > 0 && i < ids.length && (
                       <button
-                        title="Sposta sopra"
+                        title={ui("Sposta sopra")}
                         onClick={() => {
                           const next = [...ids];
                           next.splice(i, 1);
@@ -349,7 +364,7 @@ export function Panel({
                 onClick={() => run(() => publish(o, ids, files, tabs))}
               >
                 <ArrowUpFromLine />
-                Crea documento
+                {ui("Crea documento")}
               </button>
             </>
           )}

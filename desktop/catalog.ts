@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { DatabaseSync } from "node:sqlite";
 import { parse } from "yaml";
 import { join, dirname, relative, resolve, isAbsolute, sep } from "node:path";
@@ -137,13 +138,13 @@ export async function apply(root: string, changes: Change[], rollback = false) {
         !within(root, file) ||
         relative(await fs.realpath(dirname(file)), dirname(file))
       )
-        throw Error("Percorso non valido");
+        throw Error(ui("Percorso non valido"));
       if (c.after === null) {
         if (
           (await fs.lstat(file)).isSymbolicLink() ||
           (await fs.readFile(file, "utf8")) !== c.before
         )
-          throw Error("Documento cambiato");
+          throw Error(ui("Documento cambiato"));
         await fs.unlink(file);
       } else
         await replace(

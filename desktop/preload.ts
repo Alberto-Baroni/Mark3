@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { Language, Preference } from "./locale";
 import type { Library } from "./repository";
 import type { Entry, Publication } from "./links";
 import type { Page } from "./publish";
@@ -6,6 +7,10 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  language: process.argv.includes("--mark3-ui=en") ? "en" as Language : "it" as Language,
+  preference: (process.argv.includes("--mark3-preference=en") ? "en" :
+    process.argv.includes("--mark3-preference=it") ? "it" : "system") as Preference,
+  setLanguage: (value: Preference): Promise<void> => ipcRenderer.invoke("ui-language", value),
   llmKey: (settings: Settings, action: "status" | "save" | "remove"):
     Promise<{ saved?: boolean; error?: string }> => ipcRenderer.invoke("llm-key", settings, action),
   updates: (action: import("./updateService").UpdateAction): Promise<import("./updateService").UpdateState> =>

@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentTab } from "./editor";
 import type { Generation } from "../desktop/llm";
@@ -55,10 +56,10 @@ export function AI({
   const [type, setType] = useState("");
   const [prompt, ask] = useState(
     repair
-      ? "Correggi il diagramma Mermaid mantenendo i nodi e le relazioni. Errore del parser: " +
+      ? ui("Correggi il diagramma Mermaid mantenendo i nodi e le relazioni. Errore del parser: ") +
           repair.slice(0, 800)
       : fix
-        ? "Correggi solo il problema indicato. Mantieni lingua, senso, indentazione e formattazione. Restituisci tutto il passaggio corretto senza spiegazioni.\n" +
+        ? ui("Correggi solo il problema indicato. Mantieni lingua, senso, indentazione e formattazione. Restituisci tutto il passaggio corretto senza spiegazioni.\n") +
           fix.reason
         : "",
   );
@@ -79,7 +80,7 @@ export function AI({
   function dismiss() {
     if (
       (draft || busy) &&
-      !window.confirm("Chiudere e scartare la proposta IA?")
+      !window.confirm(ui("Chiudere e scartare la proposta IA?"))
     )
       return;
     close();
@@ -116,12 +117,12 @@ export function AI({
   async function request(repairDraft = false) {
     if (pending.current) return;
     pending.current = true;
-    wait("Generazione…");
+    wait(ui("Generazione…"));
     fail("");
     info("");
     try {
       const instruction = repairDraft
-        ? "Correggi il diagramma senza cambiare nodi o relazioni. Errore del parser: " +
+        ? ui("Correggi il diagramma senza cambiare nodi o relazioni. Errore del parser: ") +
           render.error.slice(0, 800)
         : mermaid && type
           ? type + " · " + prompt
@@ -135,10 +136,10 @@ export function AI({
       if (result.text) {
         edit(unwrap(result.text, mermaid));
         if (result.truncated)
-          info("Risposta troncata dal modello. Controlla prima di applicare.");
+          info(ui("Risposta troncata dal modello. Controlla prima di applicare."));
       }
     } catch {
-      fail("Errore di comunicazione con il modello.");
+      fail(ui("Errore di comunicazione con il modello."));
     } finally {
       pending.current = false;
       wait("");
@@ -146,7 +147,7 @@ export function AI({
   }
   function apply() {
     if (tab.revision !== revision) {
-      fail("Il documento è cambiato. Riapri il pannello.");
+      fail(ui("Il documento è cambiato. Riapri il pannello."));
       return;
     }
     if (onDiagram) {
@@ -189,51 +190,51 @@ export function AI({
         className="panel ai"
         role="dialog"
         aria-modal="true"
-        aria-label="Assistente IA"
+        aria-label={ui("Assistente IA")}
       >
         <div className="bar">
           <h2>
             {fix
-              ? "Correzione con IA"
+              ? ui("Correzione con IA")
               : onDiagram
-                ? "Mermaid con IA"
-                : "Assistente IA"}
+                ? ui("Mermaid con IA")
+                : ui("Assistente IA")}
           </h2>
           {!fix && !onDiagram && (
             <select
-              aria-label="Risultato"
+              aria-label={ui("Risultato")}
               value={kind}
               disabled={!!busy}
               onChange={(e) => {
-                if (!draft || confirm("Scartare la proposta?")) {
+                if (!draft || confirm(ui("Scartare la proposta?"))) {
                   choose(e.target.value as Generation["kind"]);
                   edit("");
                 }
               }}
             >
-              <option value="markdown">Testo Markdown</option>
-              <option value="mermaid">Diagramma Mermaid</option>
+              <option value="markdown">{ui("Testo Markdown")}</option>
+              <option value="mermaid">{ui("Diagramma Mermaid")}</option>
             </select>
           )}
-          <button onClick={dismiss}>Chiudi</button>
+          <button onClick={dismiss}>{ui("Chiudi")}</button>
         </div>
         <fieldset disabled={!!busy}>
           <div className="ai-row">
             {mermaid && (
               <select
-                aria-label="Tipo diagramma"
+                aria-label={ui("Tipo diagramma")}
                 value={type}
                 onChange={(e) => setType(e.target.value)}
               >
-                <option value="">Tipo automatico</option>
+                <option value="">{ui("Tipo automatico")}</option>
                 {Object.entries({
-                  flowchart: "Flusso",
-                  sequenceDiagram: "Sequenza",
-                  classDiagram: "Classi",
-                  "stateDiagram-v2": "Stati",
-                  erDiagram: "Entità e relazioni",
+                  flowchart: ui("Flusso"),
+                  sequenceDiagram: ui("Sequenza"),
+                  classDiagram: ui("Classi"),
+                  "stateDiagram-v2": ui("Stati"),
+                  erDiagram: ui("Entità e relazioni"),
                   gantt: "Gantt",
-                  mindmap: "Mappa mentale",
+                  mindmap: ui("Mappa mentale"),
                 }).map(([v, n]) => (
                   <option key={v} value={v}>
                     {n}
@@ -243,28 +244,28 @@ export function AI({
             )}
             {!fix && (
               <select
-                aria-label="Contesto"
+                aria-label={ui("Contesto")}
                 value={scope}
                 onChange={(e) => include(e.target.value)}
               >
-                <option value="none">Solo prompt</option>
+                <option value="none">{ui("Solo prompt")}</option>
                 {current !== undefined && (
-                  <option value="diagram">Diagramma attuale</option>
+                  <option value="diagram">{ui("Diagramma attuale")}</option>
                 )}
-                {original && <option value="selection">Selezione</option>}
-                <option value="file">Documento intero</option>
+                {original && <option value="selection">{ui("Selezione")}</option>}
+                <option value="file">{ui("Documento intero")}</option>
               </select>
             )}
-            <small>{context.length} caratteri di contesto</small>
+            <small>{context.length} {ui("caratteri di contesto")}</small>
           </div>
           {provider && <small>{missingKey
-            ? "Inserisci la chiave API di " + provider.name + " in Impostazioni → Assistente IA."
-            : "Prompt e contesto saranno inviati a " + provider.name + ". Possono essere applicati costi API."}</small>}
+            ? ui("Inserisci la chiave API di ") + provider.name + ui(" in Impostazioni → Assistente IA.")
+            : ui("Prompt e contesto saranno inviati a ") + provider.name + ui(". Possono essere applicati costi API.")}</small>}
           {config.profile === "dgx" && (
             <small>
-              Il testo viene inviato al server Custom OpenAI API indicato.
+              {ui("Il testo viene inviato al server Custom OpenAI API indicato.")}
               {!config.base.startsWith("https:") &&
-                " HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS."}
+                ui(" HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS.")}
             </small>
           )}
           <textarea
@@ -274,8 +275,8 @@ export function AI({
             maxLength={15900}
             placeholder={
               mermaid
-                ? "Descrivi i nodi, le relazioni e il tipo di diagramma…"
-                : "Che cosa vuoi scrivere?"
+                ? ui("Descrivi i nodi, le relazioni e il tipo di diagramma…")
+                : ui("Che cosa vuoi scrivere?")
             }
             onChange={(e) => ask(e.target.value)}
           />
@@ -285,22 +286,22 @@ export function AI({
             {busy ||
               error ||
               (context.length > 100000
-                ? "Contesto oltre 100.000 caratteri"
+                ? ui("Contesto oltre 100.000 caratteri")
                 : status ||
                   (config.model.trim() && config.base.trim()
                     ? config.model + " · " + config.base
-                    : "Scegli server e modello in Impostazioni → Assistente IA."))}
+                    : ui("Scegli server e modello in Impostazioni → Assistente IA.")))}
           </span>
           {!busy && mermaid && render.text === draft && render.error && (
             <button
               disabled={missingKey || !config.model || !config.base || draft.length > 100000}
               onClick={() => request(true)}
             >
-              Correggi bozza con IA
+              {ui("Correggi bozza con IA")}
             </button>
           )}
           {busy ? (
-            <button onClick={() => window.mark3.cancelLlm()}>Interrompi</button>
+            <button onClick={() => window.mark3.cancelLlm()}>{ui("Interrompi")}</button>
           ) : (
             <button
               className="primary"
@@ -312,46 +313,46 @@ export function AI({
               }
               onClick={() => request()}
             >
-              {draft ? "Rigenera" : "Genera"}
+              {draft ? ui("Rigenera") : ui("Genera")}
             </button>
           )}
         </div>
         <div className="canvas">
           <textarea
-            aria-label="Proposta IA"
+            aria-label={ui("Proposta IA")}
             value={draft}
             disabled={!!busy}
             onChange={(e) => edit(e.target.value)}
-            placeholder="La proposta modificabile apparirà qui."
+            placeholder={ui("La proposta modificabile apparirà qui.")}
           />
           <Divider pane="ai" />
           {fix ? (
             <div className="ai-original">
-              <strong>Originale</strong>
+              <strong>{ui("Originale")}</strong>
               <pre>{original}</pre>
             </div>
           ) : mermaid ? (
             <div className="drawing">
               {svg ? (
-                <img src={svg} alt="Anteprima IA" />
+                <img src={svg} alt={ui("Anteprima IA")} />
               ) : render.text === draft && render.error ? (
                 <pre role="alert">{render.error}</pre>
               ) : (
-                "Anteprima Mermaid"
+                ui("Anteprima Mermaid")
               )}
             </div>
           ) : (
             <section inert>
               <article
                 dangerouslySetInnerHTML={{
-                  __html: draft ? markup(draft) : "Anteprima Markdown",
+                  __html: draft ? markup(draft) : ui("Anteprima Markdown"),
                 }}
               />
             </section>
           )}
         </div>
         <div className="bar">
-          <small>Il documento resta invariato fino alla conferma.</small>
+          <small>{ui("Il documento resta invariato fino alla conferma.")}</small>
           <button
             className="primary"
             disabled={
@@ -363,14 +364,14 @@ export function AI({
             onClick={apply}
           >
             {onDiagram
-              ? "Usa nell’editor Mermaid"
+              ? ui("Usa nell’editor Mermaid")
               : fix
-                ? "Applica correzione"
+                ? ui("Applica correzione")
                 : from !== to
-                  ? "Sostituisci selezione"
+                  ? ui("Sostituisci selezione")
                   : tab.mode === "read"
-                    ? "Aggiungi in fondo"
-                    : "Inserisci al cursore"}
+                    ? ui("Aggiungi in fondo")
+                    : ui("Inserisci al cursore")}
           </button>
         </div>
       </div>

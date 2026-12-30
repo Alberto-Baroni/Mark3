@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -10,7 +10,7 @@ async function test() {
   await fs.mkdir(repo);
   await fs.writeFile(file, "# Prova");
   for (const restart of [false, true]) {
-    const app = await _electron.launch({
+    const app = await launchItalian({
       args: [".", "--user-data-dir=" + path.join(dir, "profile")],
     });
     try {

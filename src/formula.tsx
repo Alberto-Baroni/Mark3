@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import { EditorView, minimalSetup } from "codemirror";
 import { snippet } from "@codemirror/autocomplete";
@@ -9,15 +10,15 @@ import { typeset } from "./render";
 import "./formula.css";
 
 const models = [
-  ["a/b", "Frazione", "\\frac{#{1:a}}{#{2:b}}"],
-  ["√x", "Radice", "\\sqrt{#{1:x}}"],
-  ["xⁿ", "Potenza", "#{1:x}^{#{2:n}}"],
-  ["xᵢ", "Pedice", "#{1:x}_{#{2:i}}"],
-  ["∑", "Sommatoria", "\\sum_{#{1:i=1}}^{#{2:n}} #{3:a_i}"],
-  ["∫", "Integrale", "\\int_{#{1:a}}^{#{2:b}} #{3:f(x)}\\,dx"],
-  ["lim", "Limite", "\\lim_{#{1:x}\\to #{2:0}} #{3:f(x)}"],
-  ["d/dx", "Derivata", "\\frac{d}{d#{1:x}} #{2:f(x)}"],
-  ["[⋯]", "Matrice", "\\begin{bmatrix}#{1:a} & #{2:b} \\\\ #{3:c} & #{4:d}\\end{bmatrix}"],
+  ["a/b", ui("Frazione"), "\\frac{#{1:a}}{#{2:b}}"],
+  ["√x", ui("Radice"), "\\sqrt{#{1:x}}"],
+  ["xⁿ", ui("Potenza"), "#{1:x}^{#{2:n}}"],
+  ["xᵢ", ui("Pedice"), "#{1:x}_{#{2:i}}"],
+  ["∑", ui("Sommatoria"), "\\sum_{#{1:i=1}}^{#{2:n}} #{3:a_i}"],
+  ["∫", ui("Integrale"), "\\int_{#{1:a}}^{#{2:b}} #{3:f(x)}\\,dx"],
+  ["lim", ui("Limite"), "\\lim_{#{1:x}\\to #{2:0}} #{3:f(x)}"],
+  ["d/dx", ui("Derivata"), "\\frac{d}{d#{1:x}} #{2:f(x)}"],
+  ["[⋯]", ui("Matrice"), "\\begin{bmatrix}#{1:a} & #{2:b} \\\\ #{3:c} & #{4:d}\\end{bmatrix}"],
 ];
 const symbols = {
   π: "pi", α: "alpha", β: "beta", γ: "gamma", θ: "theta", Δ: "Delta",
@@ -125,7 +126,7 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
         math.menuItems = [];
         math.setValue(value, { silenceNotifications: true });
         if (math.errors.length) {
-          warn("Questa formula richiede la modalità LaTeX.");
+          warn(ui("Questa formula richiede la modalità LaTeX."));
           setVisual(false);
           return;
         }
@@ -139,8 +140,8 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
         setLoaded(true);
       }).catch(error => {
         if (!active) return;
-        console.error("Caricamento editor visuale", error);
-        warn("Editor visuale non disponibile. Puoi continuare in LaTeX.");
+        console.error(ui("Caricamento editor visuale"), error);
+        warn(ui("Editor visuale non disponibile. Puoi continuare in LaTeX."));
         setVisual(false);
       });
       return () => {
@@ -153,7 +154,7 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
       parent: host.current!, doc: value,
       extensions: [
         minimalSetup, dark ? oneDark : [], EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ "aria-label": "Formula LaTeX" }),
+        EditorView.contentAttributes.of({ "aria-label": ui("Formula LaTeX") }),
         EditorView.updateListener.of(u => {
           if (u.docChanged) edit(u.state.doc.toString());
         }),
@@ -172,9 +173,9 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
     setReady("");
     fail("");
     if (!tex) return;
-    if (/\\placeholder\b/.test(tex)) return fail("Completa le caselle vuote della formula.");
-    if (tex.includes("$")) return fail("Scrivi solo la formula, senza i delimitatori $.");
-    if (!display && tex.includes("\n")) return fail("Per più righe scegli Blocco.");
+    if (/\\placeholder\b/.test(tex)) return fail(ui("Completa le caselle vuote della formula."));
+    if (tex.includes("$")) return fail(ui("Scrivi solo la formula, senza i delimitatori $."));
+    if (!display && tex.includes("\n")) return fail(ui("Per più righe scegli Blocco."));
     let active = true;
     const timer = setTimeout(async () => {
       const node = document.createElement("span");
@@ -213,12 +214,12 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
   }
   function discard() {
     return (value === target.value && display === target.display) ||
-      window.confirm("Scartare le modifiche alla formula?");
+      window.confirm(ui("Scartare le modifiche alla formula?"));
   }
   function apply() {
     if (ready !== id) return;
     if (tab.view.state.doc.toString() !== source)
-      return fail("Il documento è cambiato. Copia la formula e riapri l’editor.");
+      return fail(ui("Il documento è cambiato. Copia la formula e riapri l’editor."));
     const { from, to } = target;
     const insert = formulaMarkdown(source, from, to, tex, display);
     tab.view.dispatch({
@@ -235,54 +236,54 @@ function Draft({ tab, dark, close, data, index, choose }: Props & {
       apply();
     }
   }}>
-    <div className="panel equation" role="dialog" aria-modal="true" aria-label="Editor di formule">
+    <div className="panel equation" role="dialog" aria-modal="true" aria-label={ui("Editor di formule")}>
       <div className="bar">
-        <h2>Formula matematica</h2>
-        {!!items.length && <select aria-label="Formula da modificare" value={index}
+        <h2>{ui("Formula matematica")}</h2>
+        {!!items.length && <select aria-label={ui("Formula da modificare")} value={index}
           onChange={e => { if (discard()) choose(Number(e.target.value)); }}>
-          <option value={-1}>Nuova formula</option>
+          <option value={-1}>{ui("Nuova formula")}</option>
           {items.map((item, i) => <option key={i} value={i}>
-            Riga {item.line} · {item.value.slice(0, 40)}
+            {ui("Riga")} {item.line} · {item.value.slice(0, 40)}
           </option>)}
         </select>}
       </div>
       <div className="bar">
-        <strong>Anteprima</strong>
+        <strong>{ui("Anteprima")}</strong>
         <div>
-          <button aria-pressed={!display} onClick={() => mode(false)}>In linea</button>
-          <button aria-pressed={display} onClick={() => mode(true)}>Blocco</button>
+          <button aria-pressed={!display} onClick={() => mode(false)}>{ui("In linea")}</button>
+          <button aria-pressed={display} onClick={() => mode(true)}>{ui("Blocco")}</button>
         </div>
       </div>
       <div className="equation-output">
         <div ref={preview} />
-        {!tex && <small>Scrivi una formula o scegli un modello</small>}
+        {!tex && <small>{ui("Scrivi una formula o scegli un modello")}</small>}
         {error && <span role="alert">{error}</span>}
       </div>
       <div className="bar">
         <div>
-          <button aria-pressed={visual} onClick={() => { warn(""); setVisual(true); }}>Visuale</button>
+          <button aria-pressed={visual} onClick={() => { warn(""); setVisual(true); }}>{ui("Visuale")}</button>
           <button aria-pressed={!visual} onClick={() => setVisual(false)}>LaTeX</button>
         </div>
-        <small>{visual ? "Clicca nelle caselle o spostati con Tab e le frecce" : "Tab passa al campo successivo"}</small>
+        <small>{visual ? ui("Clicca nelle caselle o spostati con Tab e le frecce") : ui("Tab passa al campo successivo")}</small>
       </div>
       {warning && <p role="status">{warning}</p>}
       <div className="equation-input" ref={host} aria-busy={!loaded} />
-      <div className="equation-keys" role="group" aria-label="Modelli" onMouseDown={e => e.preventDefault()}>
+      <div className="equation-keys" role="group" aria-label={ui("Modelli")} onMouseDown={e => e.preventDefault()}>
         {models.map(([icon, name, template]) =>
           <button disabled={!loaded} key={name} title={name} aria-label={name} onClick={() => add(template)}>
             {icon}<small>{name}</small>
           </button>)}
       </div>
-      <div className="equation-keys" role="group" aria-label="Simboli" onMouseDown={e => e.preventDefault()}>
+      <div className="equation-keys" role="group" aria-label={ui("Simboli")} onMouseDown={e => e.preventDefault()}>
         {Object.entries(symbols).map(([icon, command]) =>
           <button disabled={!loaded} key={command} title={visual ? icon : "\\" + command} onClick={() => add("\\" + command + " ")}>{icon}</button>)}
       </div>
       <div className="bar">
-        <small>{tab.mode === "read" && index < 0 ? "Inserimento a fine documento" : "Ctrl+Invio per confermare"}</small>
+        <small>{tab.mode === "read" && index < 0 ? ui("Inserimento a fine documento") : ui("Ctrl+Invio per confermare")}</small>
         <div>
-          <button onClick={() => { if (discard()) close(); }}>Annulla</button>
+          <button onClick={() => { if (discard()) close(); }}>{ui("Annulla")}</button>
           <button className="primary" disabled={ready !== id} onClick={apply}>
-            {index < 0 ? "Inserisci formula" : "Aggiorna formula"}
+            {index < 0 ? ui("Inserisci formula") : ui("Aggiorna formula")}
           </button>
         </div>
       </div>

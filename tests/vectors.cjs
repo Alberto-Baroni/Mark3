@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -43,7 +43,7 @@ async function test() {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const profile = "--user-data-dir=" + path.join(dir, "profile");
-  const app = await _electron.launch(
+  const app = await launchItalian(
     process.argv[2]
       ? { executablePath: path.resolve(process.argv[2]), args: [profile] }
       : { args: [".", profile] },

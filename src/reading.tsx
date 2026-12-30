@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useState } from "react";
 
 const widths = ["760px", "1200px", "none"];
@@ -34,14 +35,14 @@ export function useReading() {
       fontSize: settings.font,
     },
     controls: (
-      <div id="reading" role="group" aria-label="Opzioni di lettura">
+      <div id="reading" role="group" aria-label={ui("Opzioni di lettura")}>
         <label>
-          Larghezza
+          {ui("Larghezza")}
           <select value={settings.width}
             onChange={(e) => update({ width: Number(e.target.value) })}>
             <option value="0">Standard</option>
-            <option value="1">Ampia</option>
-            <option value="2">Tutta la larghezza</option>
+            <option value="1">{ui("Ampia")}</option>
+            <option value="2">{ui("Tutta la larghezza")}</option>
           </select>
         </label>
         <label>
@@ -51,12 +52,12 @@ export function useReading() {
             onChange={(e) => update({ zoom: e.target.valueAsNumber })} />
         </label>
         <label>
-          Dimensione caratteri <strong>{settings.font} px</strong>
-          <input type="range" aria-label="Dimensione caratteri" min="12" max="32"
+          {ui("Dimensione caratteri")} <strong>{settings.font} px</strong>
+          <input type="range" aria-label={ui("Dimensione caratteri")} min="12" max="32"
             value={settings.font} aria-valuetext={settings.font + " px"}
             onChange={(e) => update({ font: e.target.valueAsNumber })} />
         </label>
-        <button onClick={() => update(defaults)}>Ripristina valori iniziali</button>
+        <button onClick={() => update(defaults)}>{ui("Ripristina valori iniziali")}</button>
       </div>
     ),
   };

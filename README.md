@@ -46,6 +46,10 @@ Editing, spelling and full-text search work offline. Mark3 does not download mod
 - **Repository chat.** Configure an embedding server separately under **Vector search**. Indexing sends passages to that server. Cloud chat requires a separate opt-in each time you open the panel. It can send up to five passages with file references and two previous exchanges.
 - **MCP.** Open a library, start the local MCP server, copy its private configuration into a trusted client and call `mark3_status`. Keep the token secret. Stop the server to revoke access. Write access is optional.
 
+## Interface language
+
+Mark3 1.9.2 uses Italian when the preferred Windows language is Italian and English otherwise. In **Settings → Appearance and editor → Interface language**, select **Italiano**, **English** or **System language** and restart Mark3. This setting leaves document content and spelling preferences unchanged.
+
 ## Updates and signatures
 
 Installed copies from 1.9.0 onward can check **Help → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.

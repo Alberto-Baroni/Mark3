@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { relative } from "node:path";
@@ -16,14 +17,14 @@ export async function git(root: string, command: string, value: string) {
     pull: ["pull", "--ff-only"],
     clone: ["clone", "--", value, "."],
   };
-  if (!Object.hasOwn(actions, command)) throw Error("Comando non valido");
+  if (!Object.hasOwn(actions, command)) throw Error(ui("Comando non valido"));
   if (
     ["branch", "switch", "commit"].includes(command) &&
     (!value.trim() || value.startsWith("-"))
   )
-    throw Error("Argomento non valido");
+    throw Error(ui("Argomento non valido"));
   if (command === "clone" && !/^https:\/\/[^@\s]+$/i.test(value))
-    throw Error("Usa un URL HTTPS");
+    throw Error(ui("Usa un URL HTTPS"));
   async function call(args: string[]) {
     const r = await exec("git", ["--no-pager", ...args], {
       cwd: root,
@@ -38,6 +39,6 @@ export async function git(root: string, command: string, value: string) {
     command !== "clone" &&
     relative(root, await call(["rev-parse", "--show-toplevel"]))
   )
-    throw Error("Apri la radice del progetto Git");
-  return (await call(actions[command])) || "Operazione completata";
+    throw Error(ui("Apri la radice del progetto Git"));
+  return (await call(actions[command])) || ui("Operazione completata");
 }

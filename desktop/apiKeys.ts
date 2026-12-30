@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { app, safeStorage } from "electron";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -14,7 +15,7 @@ function location(s: Settings) {
 async function checkEncryption() {
   if (!(await safeStorage.isAsyncEncryptionAvailable()) ||
       (process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text"))
-    throw Error("Cifratura non disponibile.");
+    throw Error(ui("Cifratura non disponibile."));
 }
 
 export async function manageKey(s: Settings, action: "status" | "save" | "remove") {
@@ -31,7 +32,7 @@ export async function manageKey(s: Settings, action: "status" | "save" | "remove
       throw e;
     }
   }
-  if (!s.key) throw Error("Chiave mancante.");
+  if (!s.key) throw Error(ui("Chiave mancante."));
   await checkEncryption();
   const encrypted = await safeStorage.encryptStringAsync(JSON.stringify({ scope, key: s.key }));
   await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -58,6 +59,6 @@ export async function withKey(s: Settings): Promise<Settings> {
     return { ...s, key: saved.key };
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return s;
-    throw Error("Chiave API illeggibile. Salvala di nuovo nelle impostazioni.");
+    throw Error(ui("Chiave API illeggibile. Salvala di nuovo nelle impostazioni."));
   }
 }

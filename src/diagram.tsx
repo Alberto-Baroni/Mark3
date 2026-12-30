@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useState, useEffect, useMemo } from "react";
 import type { DocumentTab } from "./editor";
 import { AI } from "./ai";
@@ -6,18 +7,18 @@ import { blocks } from "./prose";
 import { diagram, svgUrl, png } from "./render";
 const templates: Record<string, string> = {
   Flusso:
-    "flowchart TD\n  A([Inizio]) --> B{Approvato?}\n  B -->|Sì| C[Pubblica]\n  B -->|No| D[Revisiona]\n  D --> B",
+    ui("flowchart TD\n  A([Inizio]) --> B{Approvato?}\n  B -->|Sì| C[Pubblica]\n  B -->|No| D[Revisiona]\n  D --> B"),
   Sequenza:
-    "sequenceDiagram\n  Utente->>Server: Richiesta\n  Server-->>Utente: Risposta",
+    ui("sequenceDiagram\n  Utente->>Server: Richiesta\n  Server-->>Utente: Risposta"),
   Classi:
-    "classDiagram\n  Repository *-- Documento\n  Documento : +String titolo\n  Documento : +salva()",
+    ui("classDiagram\n  Repository *-- Documento\n  Documento : +String titolo\n  Documento : +salva()"),
   Stati:
-    "stateDiagram-v2\n  [*] --> Bozza\n  Bozza --> Pubblicato\n  Pubblicato --> [*]",
-  "Entità e relazioni": "erDiagram\n  AUTORE ||--o{ LIBRO : scrive",
+    ui("stateDiagram-v2\n  [*] --> Bozza\n  Bozza --> Pubblicato\n  Pubblicato --> [*]"),
+  "Entità e relazioni": ui("erDiagram\n  AUTORE ||--o{ LIBRO : scrive"),
   Gantt:
-    "gantt\n  title Progetto\n  dateFormat YYYY-MM-DD\n  Analisi :a, 2026-01-01, 3d\n  Sviluppo :after a, 5d",
+    ui("gantt\n  title Progetto\n  dateFormat YYYY-MM-DD\n  Analisi :a, 2026-01-01, 3d\n  Sviluppo :after a, 5d"),
   "Mappa mentale":
-    "mindmap\n  root((Progetto))\n    Obiettivi\n    Risorse\n    Attività",
+    ui("mindmap\n  root((Progetto))\n    Obiettivi\n    Risorse\n    Attività"),
 };
 export function Diagram({
   tab,
@@ -47,7 +48,7 @@ export function Diagram({
   const svg = result.code === code ? result.svg : "";
   function discard() {
     return (
-      code === initial || window.confirm("Scartare le modifiche al diagramma?")
+      code === initial || window.confirm(ui("Scartare le modifiche al diagramma?"))
     );
   }
   useEffect(() => {
@@ -61,7 +62,7 @@ export function Diagram({
     let valid = true;
     const timer = setTimeout(async () => {
       try {
-        if (!code.trim()) throw Error("Inserisci il codice Mermaid");
+        if (!code.trim()) throw Error(ui("Inserisci il codice Mermaid"));
         const svg = await diagram(code);
         if (valid) set({ code, svg, error: "" });
       } catch (e) {
@@ -121,12 +122,12 @@ export function Diagram({
         className="panel diagram"
         role="dialog"
         aria-modal="true"
-        aria-label="Editor Mermaid"
+        aria-label={ui("Editor Mermaid")}
       >
         <div className="bar">
           <h2>Mermaid</h2>
           <select
-            aria-label="Diagramma"
+            aria-label={ui("Diagramma")}
             value={index}
             onChange={(e) => {
               if (discard()) {
@@ -136,10 +137,10 @@ export function Diagram({
               }
             }}
           >
-            <option value={-1}>Nuovo diagramma</option>
+            <option value={-1}>{ui("Nuovo diagramma")}</option>
             {diagrams.map((b, n) => (
               <option key={n} value={n}>
-                Riga {tab.view.state.doc.lineAt(b.from).number} ·{" "}
+                {ui("Riga")} {tab.view.state.doc.lineAt(b.from).number} ·{" "}
                 {b.code.split("\n")[0].slice(0, 32)}
               </option>
             ))}
@@ -149,18 +150,18 @@ export function Diagram({
               if (discard()) close();
             }}
           >
-            Annulla
+            {ui("Annulla")}
           </button>
           <button className="primary" disabled={!svg} onClick={apply}>
-            {block ? "Aggiorna diagramma" : "Inserisci diagramma"}
+            {block ? ui("Aggiorna diagramma") : ui("Inserisci diagramma")}
           </button>
         </div>
         <div className="models">
-          <button onClick={() => setAi("generate")}>Genera con IA</button>
+          <button onClick={() => setAi("generate")}>{ui("Genera con IA")}</button>
           {result.error && result.code === code && (
-            <button onClick={() => setAi("repair")}>Correggi con IA</button>
+            <button onClick={() => setAi("repair")}>{ui("Correggi con IA")}</button>
           )}
-          Modelli{" "}
+          {ui("Modelli")}{" "}
           {Object.entries(templates).map(([name, value]) => (
             <button
               key={name}
@@ -173,14 +174,14 @@ export function Diagram({
                   edit(value);
               }}
             >
-              {name}
+              {ui(name)}
             </button>
           ))}
         </div>
         <div className="canvas">
           <textarea
             autoFocus
-            aria-label="Codice Mermaid"
+            aria-label={ui("Codice Mermaid")}
             spellCheck={false}
             value={code}
             onChange={(e) => edit(e.target.value)}
@@ -190,13 +191,13 @@ export function Diagram({
             {svg ? (
               <img
                 src={svgUrl(svg)}
-                alt="Anteprima Mermaid"
+                alt={ui("Anteprima Mermaid")}
                 style={{ width: zoom * 100 + "%" }}
               />
             ) : result.code === code && result.error ? (
               <pre role="alert">{result.error}</pre>
             ) : (
-              "Anteprima…"
+              ui("Anteprima…")
             )}
           </div>
         </div>
@@ -204,10 +205,10 @@ export function Diagram({
           <span className="grow">
             {error ||
               (block
-                ? "Modifica del blocco esistente"
+                ? ui("Modifica del blocco esistente")
                 : tab.mode === "read"
-                  ? "Inserimento a fine documento"
-                  : "Inserimento al cursore")}
+                  ? ui("Inserimento a fine documento")
+                  : ui("Inserimento al cursore"))}
           </span>
           <button onClick={() => scale(Math.max(0.25, zoom - 0.25))}>−</button>
           <button onClick={() => scale(1)}>{zoom * 100}%</button>

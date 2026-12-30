@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../desktop/llm";
 import { cloudProvider, cloudProviders } from "../desktop/providers";
@@ -8,7 +9,7 @@ const presets = {
   ollama: ["Ollama", "http://127.0.0.1:11434/v1"],
   studio: ["LM Studio", "http://127.0.0.1:1234/v1"],
   dgx: ["Custom OpenAI API", ""],
-  local: ["Altro server locale", ""],
+  local: [ui("Altro server locale"), ""],
   openai: [cloudProviders.openai.name, cloudProviders.openai.base],
   anthropic: [cloudProviders.anthropic.name, cloudProviders.anthropic.base],
 };
@@ -102,9 +103,9 @@ export function ModelSettings({ service }: { service: Service }) {
       if (result.error) return fail(result.error);
       change({ ...config, key: "" });
       reload();
-      info(result.saved ? "Chiave salvata con cifratura." : "Chiave rimossa.");
+      info(result.saved ? ui("Chiave salvata con cifratura.") : ui("Chiave rimossa."));
     } catch {
-      fail("Operazione sulla chiave non riuscita.");
+      fail(ui("Operazione sulla chiave non riuscita."));
     } finally {
       setSaving(false);
     }
@@ -132,9 +133,9 @@ export function ModelSettings({ service }: { service: Service }) {
       if (model && (!config.model || (vectors && !ids.includes(config.model))))
         change({ ...config, model });
       if (vectors && !chat && completion) changeChat(completion);
-      info(ids.length + " modelli disponibili");
+      info(ids.length + ui(" modelli disponibili"));
     } catch {
-      fail("Errore di comunicazione con il server.");
+      fail(ui("Errore di comunicazione con il server."));
     } finally {
       pending.current = false;
       wait(false);
@@ -143,16 +144,16 @@ export function ModelSettings({ service }: { service: Service }) {
 
   return (
     <div className="model-settings">
-      <h3>{vectors ? "Ricerca vettoriale" : "Assistente IA"}</h3>
+      <h3>{vectors ? ui("Ricerca vettoriale") : ui("Assistente IA")}</h3>
       <small>
         {vectors
-          ? "Il modello di embedding indicizza i documenti e cerca i passaggi. La chat è facoltativa."
-          : "Il modello genera testo, correzioni e diagrammi Mermaid."}
+          ? ui("Il modello di embedding indicizza i documenti e cerca i passaggi. La chat è facoltativa.")
+          : ui("Il modello genera testo, correzioni e diagrammi Mermaid.")}
       </small>
       <fieldset disabled={busy || saving}>
         <label>
           Server
-          <select aria-label={vectors ? "Server embedding" : "Server IA"}
+          <select aria-label={vectors ? ui("Server embedding") : ui("Server IA")}
             value={config.profile} onChange={(e) => {
               const profile = e.target.value as Profile;
               list([]);
@@ -164,10 +165,10 @@ export function ModelSettings({ service }: { service: Service }) {
             ))}
           </select>
         </label>
-        {provider && <small>Prompt e contesto vengono inviati a {provider.name}. Possono essere applicati costi API.</small>}
+        {provider && <small>{ui("Prompt e contesto vengono inviati a")} {provider.name}{ui(". Possono essere applicati costi API.")}</small>}
         <label>
-          URL base API
-          <input aria-label={vectors ? "URL embedding" : "URL base API"}
+          {ui("URL base API")}
+          <input aria-label={vectors ? ui("URL embedding") : ui("URL base API")}
             readOnly={!!provider}
             value={config.base} placeholder="http://192.168.1.50:8000/v1"
             onChange={(e) => {
@@ -177,31 +178,31 @@ export function ModelSettings({ service }: { service: Service }) {
             }} />
         </label>
         <label>
-          {provider ? "Chiave API obbligatoria" : "Chiave API facoltativa"}
+          {provider ? ui("Chiave API obbligatoria") : ui("Chiave API facoltativa")}
           <input type="password" autoComplete="off"
-            aria-label={vectors ? "Chiave embedding" : "Chiave API"}
-            value={config.key} placeholder={saved ? "Chiave salvata · inserisci per sostituire" : "Inserisci chiave API"}
+            aria-label={vectors ? ui("Chiave embedding") : ui("Chiave API")}
+            value={config.key} placeholder={saved ? ui("Chiave salvata · inserisci per sostituire") : ui("Inserisci chiave API")}
             onChange={(e) => change({ ...config, key: e.target.value })} />
         </label>
         <div>
           <button disabled={!config.base.trim() || !config.key.trim()} onClick={() => manage("save")}>
-            {saved ? "Sostituisci chiave" : "Salva chiave"}
+            {saved ? ui("Sostituisci chiave") : ui("Salva chiave")}
           </button>
-          {saved && <button onClick={() => manage("remove")}>Rimuovi chiave</button>}
+          {saved && <button onClick={() => manage("remove")}>{ui("Rimuovi chiave")}</button>}
         </div>
-        <button disabled={!config.base.trim() || (!!provider && !config.key.trim() && !saved)} onClick={fetchModels}>Carica modelli</button>
+        <button disabled={!config.base.trim() || (!!provider && !config.key.trim() && !saved)} onClick={fetchModels}>{ui("Carica modelli")}</button>
         <label>
-          {vectors ? "Modello embedding" : "Modello"}
-          <input aria-label={vectors ? "Modello embedding" : "Modello"}
-            value={config.model} placeholder="ID modello"
+          {vectors ? ui("Modello embedding") : ui("Modello")}
+          <input aria-label={vectors ? ui("Modello embedding") : ui("Modello")}
+            value={config.model} placeholder={ui("ID modello")}
             list={vectors ? "available-embeddings" : undefined}
             onChange={(e) => change({ ...config, model: e.target.value })} />
         </label>
         {vectors ? (
           <label>
-            Modello chat
-            <input aria-label="Modello chat" list="available-embeddings"
-              placeholder="Facoltativo" value={chat}
+            {ui("Modello chat")}
+            <input aria-label={ui("Modello chat")} list="available-embeddings"
+              placeholder={ui("Facoltativo")} value={chat}
               onChange={(e) => changeChat(e.target.value)} />
             <datalist id="available-embeddings">
               {models.map((m) => <option key={m} value={m} />)}
@@ -209,21 +210,21 @@ export function ModelSettings({ service }: { service: Service }) {
           </label>
         ) : models.length > 0 && (
           <label>
-            Modelli disponibili
-            <select aria-label="Modelli disponibili" value=""
+            {ui("Modelli disponibili")}
+            <select aria-label={ui("Modelli disponibili")} value=""
               onChange={(e) => change({ ...config, model: e.target.value })}>
-              <option disabled value="">Scegli modello</option>
+              <option disabled value="">{ui("Scegli modello")}</option>
               {models.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
         )}
       </fieldset>
       {config.profile === "dgx" && !config.base.startsWith("https:") && (
-        <p>HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS.</p>
+        <p>{ui("HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS.")}</p>
       )}
-      <small>Salva la chiave per riutilizzarla su questo PC con questo servizio e URL. Senza salvataggio, la nuova chiave vale solo per questa sessione.</small>
-      <div role="status">{busy ? "Connessione…" : status}</div>
-      {busy && <button onClick={() => window.mark3.cancelLlm()}>Interrompi</button>}
+      <small>{ui("Salva la chiave per riutilizzarla su questo PC con questo servizio e URL. Senza salvataggio, la nuova chiave vale solo per questa sessione.")}</small>
+      <div role="status">{busy ? ui("Connessione…") : status}</div>
+      {busy && <button onClick={() => window.mark3.cancelLlm()}>{ui("Interrompi")}</button>}
       {error && <div role="alert">{error}</div>}
     </div>
   );

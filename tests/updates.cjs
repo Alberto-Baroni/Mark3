@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -16,7 +16,7 @@ async function test() {
   }));
   await fs.writeFile(path.join(root, "index.cjs"), 'require("../build/main.js");');
   for (const old of [true, false]) {
-    const app = await _electron.launch(old ? { args: [root, profile] } :
+    const app = await launchItalian(old ? { args: [root, profile] } :
       { executablePath: path.resolve("release/win-unpacked/Mark3.exe"), args: [profile] });
     try {
       const page = await app.firstWindow({ timeout: 20000 });

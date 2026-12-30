@@ -1,27 +1,28 @@
+import { ui } from "./locale";
 import { lint } from "markdownlint/sync";
 
 const rules: Record<string, string> = {
-  MD001: "Livello del titolo saltato",
-  MD011: "Le parentesi del collegamento sono invertite",
-  MD018: "Aggiungi uno spazio dopo i simboli # del titolo",
-  MD019: "Usa un solo spazio dopo i simboli # del titolo",
-  MD020: "Separa il titolo dai simboli # iniziali e finali",
-  MD021: "Troppi spazi nel titolo delimitato da #",
-  MD022: "Separa il titolo dal testo con una riga vuota",
-  MD023: "Allinea il titolo a sinistra",
-  MD027: "Usa un solo spazio dopo il simbolo di citazione",
-  MD031: "Separa il blocco di codice dal testo con una riga vuota",
-  MD032: "Separa la lista dal testo con una riga vuota",
-  MD037: "Rimuovi gli spazi interni ai delimitatori di enfasi",
-  MD038: "Controlla gli spazi interni al codice in linea",
-  MD039: "Controlla gli spazi nel testo del collegamento",
-  MD042: "Manca la destinazione del collegamento",
-  MD045: "Immagine senza testo alternativo",
-  MD051: "La sezione indicata nel collegamento non esiste",
-  MD053: "Definizione di riferimento non utilizzata",
-  MD055: "Le barre verticali ai bordi della tabella non sono uniformi",
-  MD056: "Il numero di colonne della tabella non è uniforme",
-  MD058: "Separa la tabella dal testo con una riga vuota",
+  MD001: ui("Livello del titolo saltato"),
+  MD011: ui("Le parentesi del collegamento sono invertite"),
+  MD018: ui("Aggiungi uno spazio dopo i simboli # del titolo"),
+  MD019: ui("Usa un solo spazio dopo i simboli # del titolo"),
+  MD020: ui("Separa il titolo dai simboli # iniziali e finali"),
+  MD021: ui("Troppi spazi nel titolo delimitato da #"),
+  MD022: ui("Separa il titolo dal testo con una riga vuota"),
+  MD023: ui("Allinea il titolo a sinistra"),
+  MD027: ui("Usa un solo spazio dopo il simbolo di citazione"),
+  MD031: ui("Separa il blocco di codice dal testo con una riga vuota"),
+  MD032: ui("Separa la lista dal testo con una riga vuota"),
+  MD037: ui("Rimuovi gli spazi interni ai delimitatori di enfasi"),
+  MD038: ui("Controlla gli spazi interni al codice in linea"),
+  MD039: ui("Controlla gli spazi nel testo del collegamento"),
+  MD042: ui("Manca la destinazione del collegamento"),
+  MD045: ui("Immagine senza testo alternativo"),
+  MD051: ui("La sezione indicata nel collegamento non esiste"),
+  MD053: ui("Definizione di riferimento non utilizzata"),
+  MD055: ui("Le barre verticali ai bordi della tabella non sono uniformi"),
+  MD056: ui("Il numero di colonne della tabella non è uniforme"),
+  MD058: ui("Separa la tabella dal testo con una riga vuota"),
 };
 export type Finding = {
   line: number;
@@ -72,11 +73,11 @@ function check(text: string) {
       line: opening,
       column: 1,
       length: fence.length,
-      code: "Blocco",
+      code: ui("Blocco"),
       message:
-        "Possibile blocco di codice non chiuso. Aggiungi " +
+        ui("Possibile blocco di codice non chiuso. Aggiungi ") +
         fence +
-        " su una riga separata.",
+        ui(" su una riga separata."),
       severity: "warning",
     });
   return issues.sort((a, b) => a.line - b.line || a.column - b.column);

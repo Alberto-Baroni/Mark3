@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
 
@@ -31,7 +32,7 @@ export class Recents {
     try {
       writeFileSync(this.location, JSON.stringify(this.lists), { mode: 0o600 });
     } catch (error) {
-      console.warn("Impossibile salvare i recenti", error);
+      console.warn(ui("Impossibile salvare i recenti"), error);
     }
   }
 }

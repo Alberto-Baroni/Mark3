@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { createHash, verify } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { open, rm } from "node:fs/promises";
@@ -17,7 +18,7 @@ export function filename(version: string) {
 export function newer(version: string, current: string) {
   const parts = (s: string) => {
     if (typeof s !== "string" || !/^(0|[1-9]\d{0,7})(\.(0|[1-9]\d{0,7})){2}$/.test(s))
-      throw Error("Versione non valida.");
+      throw Error(ui("Versione non valida."));
     return s.split(".").map(Number);
   };
   const a = parts(version), b = parts(current);
@@ -28,12 +29,12 @@ export function authenticate(text: string, key = publicKey): Release {
   const { payload, signature } = JSON.parse(text);
   if (typeof payload !== "string" || typeof signature !== "string" ||
       !verify(null, Buffer.from(payload), key, Buffer.from(signature, "base64")))
-    throw Error("Firma del rilascio non valida.");
+    throw Error(ui("Firma del rilascio non valida."));
   const data = JSON.parse(payload);
   if (data.app !== "it.mark3.desktop/win-x64" || !newer(data.version, "0.0.0") ||
       !Number.isSafeInteger(data.size) || data.size <= 0 || data.size > 1024 ** 3 ||
       typeof data.notes !== "string" || !/^[a-f0-9]{128}$/.test(data.sha512))
-    throw Error("Dati del rilascio non validi.");
+    throw Error(ui("Dati del rilascio non validi."));
   return data;
 }
 
@@ -43,10 +44,10 @@ export function source(folder: string, request: typeof fetch): Source {
     if (folder) return createReadStream(join(folder, name), { signal });
     const res = await request(github + name, { signal, credentials: "omit", cache: "no-store" });
     if (!res.ok)
-      throw Error("GitHub Releases non disponibile (HTTP " + res.status + "). Verifica che il rilascio sia pubblico.");
+      throw Error(ui("GitHub Releases non disponibile (HTTP ") + res.status + ui("). Verifica che il rilascio sia pubblico."));
     if (res.url && !res.url.startsWith("https://"))
-      throw Error("Aggiornamento bloccato. È richiesta una connessione HTTPS.");
-    if (!res.body) throw Error("Risposta di GitHub Releases senza contenuto.");
+      throw Error(ui("Aggiornamento bloccato. È richiesta una connessione HTTPS."));
+    if (!res.body) throw Error(ui("Risposta di GitHub Releases senza contenuto."));
     return res.body as unknown as AsyncIterable<Uint8Array>;
   };
 }
@@ -55,7 +56,7 @@ export async function check(read: Source, signal: AbortSignal) {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of await read(manifest, signal)) {
-    if ((size += chunk.length) > 65536) throw Error("File di aggiornamento troppo grande.");
+    if ((size += chunk.length) > 65536) throw Error(ui("File di aggiornamento troppo grande."));
     chunks.push(Buffer.from(chunk));
   }
   return authenticate(Buffer.concat(chunks).toString("utf8"));
@@ -69,7 +70,7 @@ export async function download(read: Source, release: Release, destination: stri
     const input = await read(filename(release.version), signal);
     for await (const chunk of input) {
       size += chunk.length;
-      if (size > release.size) throw Error("Dimensione installer non valida.");
+      if (size > release.size) throw Error(ui("Dimensione installer non valida."));
       hash.update(chunk);
       const percent = Math.floor(size * 100 / release.size);
       if (percent !== last) progress(last = percent);
@@ -80,7 +81,7 @@ export async function download(read: Source, release: Release, destination: stri
   try {
     await pipeline(measured(), output.createWriteStream(), { signal });
     if (size !== release.size || hash.digest("hex") !== release.sha512)
-      throw Error("Installer incompleto o modificato. Attendi la sincronizzazione e riprova.");
+      throw Error(ui("Installer incompleto o modificato. Attendi la sincronizzazione e riprova."));
   } catch (e) {
     await output.close();
     await rm(destination, { force: true });
@@ -91,5 +92,5 @@ export async function download(read: Source, release: Release, destination: stri
 export async function verifyFile(file: string, release: Release) {
   const hash = createHash("sha512");
   for await (const chunk of createReadStream(file)) hash.update(chunk);
-  if (hash.digest("hex") !== release.sha512) throw Error("Installer modificato. Scaricalo di nuovo.");
+  if (hash.digest("hex") !== release.sha512) throw Error(ui("Installer modificato. Scaricalo di nuovo."));
 }

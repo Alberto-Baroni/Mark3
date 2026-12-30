@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { app, BrowserWindow, dialog } from "electron";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -36,7 +37,7 @@ export function documentHtml(title: string, html: string, site = false) {
 export function pandoc() {
   const file = findPandoc(app.isPackaged ? dirname(process.execPath) : app.getAppPath(), app.isPackaged);
   if (!file) throw Error(
-    "Pandoc assente. Installa Pandoc da pandoc.org o copia pandoc.exe nella cartella pandoc accanto a Mark3.exe.",
+    ui("Pandoc assente. Installa Pandoc da pandoc.org o copia pandoc.exe nella cartella pandoc accanto a Mark3.exe."),
   );
   return file;
 }
@@ -55,32 +56,32 @@ export async function publish(
 ) {
   const format = o.format;
   if (!publicationFormats.includes(format) || !pages.length)
-    throw Error("Formato o selezione non valida");
+    throw Error(ui("Formato o selezione non valida"));
   const convert = usesPandoc(format);
   if (convert)
     await exec(pandoc(), ["--version"], { windowsHide: true }).catch(() => {
       throw Error(
-        "Impossibile avviare Pandoc. Verifica l’installazione o la copia portatile.",
+        ui("Impossibile avviare Pandoc. Verifica l’installazione o la copia portatile."),
       );
     });
   const template: string[] = [];
   if (o.template && format === "docx") {
     const result = await dialog.showOpenDialog(win, {
       properties: ["openFile"],
-      filters: [{ name: "Modello Word", extensions: ["docx"] }],
+      filters: [{ name: ui("Modello Word"), extensions: ["docx"] }],
     });
     if (result.canceled) return;
     template.push("--reference-doc=" + result.filePaths[0]);
   }
   const ext = format === "site" ? "html" : format;
   const choice = await dialog.showSaveDialog(win, {
-    defaultPath: (format === "site" ? "index" : "Manuale") + "." + ext,
+    defaultPath: (format === "site" ? "index" : ui("Manuale")) + "." + ext,
     filters: [{ name: format, extensions: [ext] }],
   });
   if (choice.canceled || !choice.filePath) return;
   const dest = choice.filePath;
   if (extname(dest).toLowerCase() !== "." + ext)
-    throw Error("Estensione richiesta ." + ext);
+    throw Error(ui("Estensione richiesta .") + ext);
   const nav = (site: boolean) =>
     "<nav>" +
     pages
@@ -180,7 +181,7 @@ export async function publish(
           timeout: 120000,
         });
         if (format === "mobi") {
-          const options = o.toc ? ["--toc-title", "Indice"] : ["--no-inline-toc"];
+          const options = o.toc ? ["--toc-title", ui("Indice")] : ["--no-inline-toc"];
           try {
             await exec(ebookConvert(), [intermediate, out, ...options], {
               cwd: tmp,
@@ -190,7 +191,7 @@ export async function publish(
             });
           } catch (error) {
             if ((error as NodeJS.ErrnoException).code === "ENOENT")
-              throw Error("Installa Calibre o aggiungi ebook-convert al PATH per esportare in MOBI.");
+              throw Error(ui("Installa Calibre o aggiungi ebook-convert al PATH per esportare in MOBI."));
             throw error;
           }
         }

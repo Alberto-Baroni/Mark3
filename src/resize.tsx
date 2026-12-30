@@ -1,14 +1,15 @@
+import { ui } from "./locale";
 import { useLayoutEffect, useRef } from "react";
 
 const labels = {
   repository: "Repository",
-  outline: "Struttura",
-  source: "Sorgente Markdown",
-  search: "Cerca e sostituisci",
-  proof: "Correttore",
-  check: "Verifica Markdown",
-  ai: "Proposta IA",
-  diagram: "Codice Mermaid",
+  outline: ui("Struttura"),
+  source: ui("Sorgente Markdown"),
+  search: ui("Cerca e sostituisci"),
+  proof: ui("Correttore"),
+  check: ui("Verifica Markdown"),
+  ai: ui("Proposta IA"),
+  diagram: ui("Codice Mermaid"),
 };
 type Pane = keyof typeof labels;
 
@@ -38,7 +39,7 @@ export function bindDivider(
   bar.setAttribute("aria-orientation", rows ? "horizontal" : "vertical");
   bar.title =
     labels[pane] +
-    " · Trascina per ridimensionare · Doppio clic per ripristinare";
+    ui(" · Trascina per ridimensionare · Doppio clic per ripristinare");
   const observer = new ResizeObserver(() => {
     if (!size()) return;
     bar.setAttribute("aria-valuenow", String(size()));
@@ -46,7 +47,7 @@ export function bindDivider(
       "aria-valuemax",
       String(rows ? window.innerHeight : window.innerWidth),
     );
-    bar.setAttribute("aria-valuetext", size() + " pixel");
+    bar.setAttribute("aria-valuetext", size() + ui(" pixel"));
     measure?.();
   });
   observer.observe(target);

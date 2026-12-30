@@ -1,3 +1,4 @@
+import { ui, setLanguage } from "./locale";
 import { DatabaseSync } from "node:sqlite";
 import { parentPort, workerData } from "node:worker_threads";
 import { VectorIndex, type IndexLabel } from "./vectors";
@@ -50,7 +51,7 @@ export function maintain(db: DatabaseSync, active: string, op: Operation, now = 
     db.exec("DELETE FROM index_labels WHERE NOT EXISTS (SELECT 1 FROM cache_usage WHERE cache_usage.scope=index_labels.scope)");
     function remove(scope: string) {
       if (!db.prepare("DELETE FROM cache_usage WHERE scope=?").run(scope).changes)
-        throw Error("Indice non più disponibile.");
+        throw Error(ui("Indice non più disponibile."));
       new VectorIndex(db, scope).remove();
       removed++;
     }
@@ -88,7 +89,7 @@ export function maintain(db: DatabaseSync, active: string, op: Operation, now = 
     try {
       db.exec("VACUUM");
     } catch (error) {
-      warning = "Compattazione non riuscita. " + String(error);
+      warning = ui("Compattazione non riuscita. ") + String(error);
     }
   }
   const bytes = size();
@@ -106,6 +107,7 @@ export type Report = ReturnType<typeof maintain>;
 
 if (parentPort) {
   const { path, active, operation, label } = workerData;
+  setLanguage(workerData.language);
   const db = new DatabaseSync(path);
   try {
     parentPort.postMessage(maintain(db, active, operation, Date.now(), label));

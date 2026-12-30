@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -7,7 +7,7 @@ async function test() {
   const sample = path.join(dir, "sample");
   await fs.cp("examples", sample, { recursive: true });
   const profile = "--user-data-dir=" + path.join(dir, "profile");
-  const app = await _electron.launch(
+  const app = await launchItalian(
     process.argv[2]
       ? { executablePath: path.resolve(process.argv[2]), args: [profile] }
       : { args: [".", profile] },
@@ -62,7 +62,7 @@ async function test() {
     await click("Mostra tutta la guida");
     assert.ok((await entries.count()) > 45);
     await click("IA e MCP");
-    await help.getByText("DGX Spark", { exact: true }).waitFor();
+    await help.getByText("Custom OpenAI API", { exact: true }).waitFor();
     await key("Control+f");
     await page.keyboard.type("alt+clic");
     assert.ok((await entries.innerText()).includes("Più cursori"));

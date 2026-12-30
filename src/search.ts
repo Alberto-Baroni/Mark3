@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import {
   search,
   SearchQuery,
@@ -20,10 +21,10 @@ export const documentSearch = search({
     const dom = document.createElement("div");
     dom.className = "cm-search mark-search";
     dom.innerHTML =
-      '<div><input name="search" main-field placeholder="Cerca nel documento" aria-label="Cerca"><button name="prev" title="Maiusc+Invio">Precedente</button><button name="next" title="Invio">Successivo</button><button name="select">Seleziona tutti</button><button name="close" aria-label="Chiudi ricerca">×</button></div>' +
-      '<div><input name="replace" aria-label="Sostituisci con" placeholder="Sostituisci con"><button name="replace">Sostituisci</button><button name="replaceAll">Sostituisci tutto</button></div>' +
-      '<div><select aria-label="Modalità ricerca"><option value="text">Testo semplice</option><option value="regex">Espressione regolare</option></select><label><input type="checkbox" name="case">Maiuscole/minuscole</label><label><input type="checkbox" name="word">Parola intera</label><output aria-live="polite"></output></div>' +
-      "<small hidden>Gruppi di cattura: $1, $2… · Testo trovato: $&amp;</small>";
+      ui('<div><input name="search" main-field placeholder="Cerca nel documento" aria-label="Cerca"><button name="prev" title="Maiusc+Invio">Precedente</button><button name="next" title="Invio">Successivo</button><button name="select">Seleziona tutti</button><button name="close" aria-label="Chiudi ricerca">×</button></div>') +
+      ui('<div><input name="replace" aria-label="Sostituisci con" placeholder="Sostituisci con"><button name="replace">Sostituisci</button><button name="replaceAll">Sostituisci tutto</button></div>') +
+      ui('<div><select aria-label="Modalità ricerca"><option value="text">Testo semplice</option><option value="regex">Espressione regolare</option></select><label><input type="checkbox" name="case">Maiuscole/minuscole</label><label><input type="checkbox" name="word">Parola intera</label><output aria-live="polite"></output></div>') +
+      ui("<small hidden>Gruppi di cattura: $1, $2… · Testo trovato: $&amp;</small>");
     const field = (name: string) =>
       dom.querySelector<HTMLInputElement>('input[name="' + name + '"]')!;
     const find = field("search"),
@@ -57,14 +58,14 @@ export const documentSearch = search({
         while (count <= 1000 && !cursor.next().done) count++;
       }
       status.textContent = invalid
-        ? "Espressione non valida"
+        ? ui("Espressione non valida")
         : !q.search
           ? ""
           : count > 1000
-            ? "Oltre 1000 risultati"
+            ? ui("Oltre 1000 risultati")
             : count === 1
-              ? "1 risultato"
-              : count + " risultati";
+              ? ui("1 risultato")
+              : count + ui(" risultati");
       for (const name of Object.keys(actions)) button(name).disabled = !count;
     }
     dom.oninput = () => {

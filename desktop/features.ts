@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { ipcMain, dialog, BrowserWindow, nativeImage } from "electron";
 import { watch, FSWatcher } from "node:fs";
 import * as fs from "node:fs/promises";
@@ -35,7 +36,7 @@ export function features(
     undo: Change[] = [];
   function current() {
     const s = session();
-    if (!s) throw Error("Apri un repository");
+    if (!s) throw Error(ui("Apri un repository"));
     return s;
   }
   const ask = async (message: string, detail: string) =>
@@ -43,7 +44,7 @@ export function features(
       await dialog.showMessageBox(win, {
         message,
         detail,
-        buttons: ["Annulla", "Procedi"],
+        buttons: [ui("Annulla"), ui("Procedi")],
         defaultId: 0,
         cancelId: 0,
       })
@@ -110,7 +111,7 @@ export function features(
       file =
         open.get(key)?.file ??
         (s?.library.files.includes(id) ? join(s.root, id) : "");
-    if (!file) return { error: "Salva prima il documento" };
+    if (!file) return { error: ui("Salva prima il documento") };
     const root =
       s && !s.single && within(s.root, file) ? s.root : dirname(file);
     const path = decode(url.split(/[?#]/, 1)[0]);
@@ -119,21 +120,21 @@ export function features(
       /^[\\/]{2}|[\x00-\x1f]/.test(path) ||
       path.replace(/^[a-z]:[\\/]/i, "").includes(":")
     )
-      return { error: "Percorso immagine non consentito" };
+      return { error: ui("Percorso immagine non consentito") };
     // A single leading slash refers to the document library, never the drive root.
     const dest = path.startsWith("/")
       ? resolve(root, path.slice(1))
       : resolve(dirname(file), path);
-    const outside = { error: "Immagine fuori dalla cartella autorizzata" };
+    const outside = { error: ui("Immagine fuori dalla cartella autorizzata") };
     if (!within(root, dest)) return outside;
     try {
       const real = await fs.realpath(dest);
       if (!within(root, real)) return outside;
       const stat = await fs.stat(real);
       if (!stat.isFile() || !/\.(png|jpe?g|gif|webp|svg)$/i.test(real))
-        return { error: "Formato immagine non supportato" };
+        return { error: ui("Formato immagine non supportato") };
       if (stat.size > 20 * 1024 * 1024)
-        return { error: "Immagine oltre 20 MiB" };
+        return { error: ui("Immagine oltre 20 MiB") };
       const type = extname(real)
         .slice(1)
         .toLowerCase()
@@ -149,33 +150,33 @@ export function features(
     } catch (e) {
       const code = (e as NodeJS.ErrnoException).code;
       if (code === "ENOENT" || code === "ENOTDIR")
-        return { error: "Immagine non trovata" };
+        return { error: ui("Immagine non trovata") };
       if (code === "EPERM" || code === "EACCES" || code === "ELOOP")
-        return { error: "Immagine non accessibile" };
+        return { error: ui("Immagine non accessibile") };
       throw e;
     }
   });
   ipcMain.handle("paste-image", async (_, key: string, data: ArrayBuffer) => {
     const doc = open.get(key);
-    if (!doc) throw Error("Salva prima il documento");
+    if (!doc) throw Error(ui("Salva prima il documento"));
     if (data.byteLength > 20 * 1024 * 1024)
-      throw Error("Immagine oltre 20 MiB");
+      throw Error(ui("Immagine oltre 20 MiB"));
     const img = nativeImage.createFromBuffer(Buffer.from(data));
     if (img.isEmpty()) return;
     const location = dirname(doc.file);
     if (relative(location, await fs.realpath(location)))
-      throw Error("Percorso del documento cambiato");
+      throw Error(ui("Percorso del documento cambiato"));
     const file = "immagine-" + Date.now() + ".png";
     const bytes = img.toPNG();
-    if (bytes.length > 20 * 1024 * 1024) throw Error("Immagine oltre 20 MiB");
-    if (await ask("Salvare e inserire il PNG?", join(location, file))) {
+    if (bytes.length > 20 * 1024 * 1024) throw Error(ui("Immagine oltre 20 MiB"));
+    if (await ask(ui("Salvare e inserire il PNG?"), join(location, file))) {
       await fs.writeFile(join(location, file), bytes, { flag: "wx" });
       return "![](" + file + ")";
     }
   });
   ipcMain.handle("insert", async (_, key: string) => {
     const doc = open.get(key);
-    if (!doc) throw Error("Salva prima il documento");
+    if (!doc) throw Error(ui("Salva prima il documento"));
     const file = await pick(["png", "jpg", "jpeg", "gif", "webp", "svg"]);
     if (!file) return;
     const s = session();
@@ -185,7 +186,7 @@ export function features(
         file,
       )
     )
-      throw Error("Scegli una risorsa interna al repository");
+      throw Error(ui("Scegli una risorsa interna al repository"));
     return (
       "![](<" +
       relative(dirname(doc.file), file)
@@ -200,7 +201,7 @@ export function features(
     if (file && extname(file).toLowerCase() === ".css") {
       const style = await fs.readFile(file, "utf8");
       if (/@import|url\s*\(|<\/style/i.test(style))
-        throw Error("Il tema deve essere autonomo");
+        throw Error(ui("Il tema deve essere autonomo"));
       return style;
     }
   });
@@ -226,12 +227,12 @@ export function features(
   function historyFor(key: string) {
     const doc = open.get(key);
     const history = doc && histories.get(doc);
-    if (!history) throw Error("Riapri lo storico del file.");
+    if (!history) throw Error(ui("Riapri lo storico del file."));
     return history;
   }
   ipcMain.handle("file-history", async (_, key: string) => {
     const doc = open.get(key);
-    if (!doc) throw Error("Salva prima il file in un repository Git.");
+    if (!doc) throw Error(ui("Salva prima il file in un repository Git."));
     const history = await fileHistory(doc.file);
     histories.set(doc, history);
     return { path: history.path, revisions: history.revisions };
@@ -244,20 +245,20 @@ export function features(
   );
   ipcMain.handle("git", async (_, cmd: string, value: string) => {
     if (cmd === "stage" && !current().library.files.includes(value))
-      throw Error("Scegli un documento salvato");
+      throw Error(ui("Scegli un documento salvato"));
     const root = cmd === "clone" ? await pick() : current().root;
-    if (!root) return "Annullato";
-    if (cmd !== "clone" && current().single) throw Error("Apri una cartella");
+    if (!root) return ui("Annullato");
+    if (cmd !== "clone" && current().single) throw Error(ui("Apri una cartella"));
     if (
       !(await ask(
         "Git · " + cmd,
         root +
           "\n" +
           value +
-          "\nProcedi solo in repository attendibili. Il commit include i file già in staging.",
+          ui("\nProcedi solo in repository attendibili. Il commit include i file già in staging."),
       ))
     )
-      return "Annullato";
+      return ui("Annullato");
     const output = await git(root, cmd, value);
     if (session()) await update();
     return output;
@@ -266,17 +267,17 @@ export function features(
     "change",
     async (_, id: string, next: string, action: string) => {
       const s = current();
-      if (s.single) throw Error("Apri una cartella");
+      if (s.single) throw Error(ui("Apri una cartella"));
       let changes: Change[] = [];
       let info = "";
       if (action === "undo") changes = undo;
       else {
         const { texts, entries } = await collect(s);
         if (texts.size !== s.library.files.length || !texts.has(id))
-          throw Error("Aggiorna l’indice e verifica i documenti non leggibili");
+          throw Error(ui("Aggiorna l’indice e verifica i documenti non leggibili"));
         const before = texts.get(id)!;
         info =
-          "Riferimenti entranti: " +
+          ui("Riferimenti entranti: ") +
           entries
             .filter((e) => e.links.includes(id))
             .map((e) => e.id)
@@ -290,25 +291,25 @@ export function features(
               .some((v) => !v || v.startsWith(".") || v === "node_modules") ||
             !within(s.root, resolve(s.root, next))
           )
-            throw Error("Percorso relativo non valido");
+            throw Error(ui("Percorso relativo non valido"));
           for (const [doc, raw] of texts) {
             const after = rewrite(doc, raw, s.library.files, id, next);
             if (doc === id) changes.unshift({ id: next, before: null, after });
             else if (after !== raw)
               changes.push({ id: doc, before: raw, after });
           }
-        } else if (action !== "delete") throw Error("Azione non valida");
+        } else if (action !== "delete") throw Error(ui("Azione non valida"));
         changes.push({ id, before, after: null });
       }
-      if (!changes.length) throw Error("Nessuna operazione da ripristinare");
+      if (!changes.length) throw Error(ui("Nessuna operazione da ripristinare"));
       const title =
         action === "undo"
-          ? "Ripristinare i documenti?"
+          ? ui("Ripristinare i documenti?")
           : action === "move"
-            ? "Spostare e aggiornare i collegamenti?"
-            : "Eliminare " +
+            ? ui("Spostare e aggiornare i collegamenti?")
+            : ui("Eliminare ") +
               id +
-              "? Ripristino disponibile solo fino alla prossima operazione o chiusura del repository.";
+              ui("? Ripristino disponibile solo fino alla prossima operazione o chiusura del repository.");
       if (
         !(await ask(title, info + "\n" + changes.map((c) => c.id).join("\n")))
       )

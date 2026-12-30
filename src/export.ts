@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { markup, enrich, png, imageSource } from "./render";
 import { decode, slug, resolveId, refs, Publication, usesPandoc } from "../desktop/links";
 import type { DocumentTab } from "./editor";
@@ -144,9 +145,9 @@ export async function publish(
   if (
     warnings.length &&
     !window.confirm(
-      "Risorse assenti, non valide o escluse:\n" +
+      ui("Risorse assenti, non valide o escluse:\n") +
         warnings.slice(0, 12).join("\n") +
-        "\nContinuare?",
+        ui("\nContinuare?"),
     )
   )
     return;

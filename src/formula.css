@@ -29,7 +29,7 @@
   font: 20px Cambria, serif;
   padding: 6px;
 }
-.app .equation-keys[aria-label="Modelli"] button {
+.app .equation-keys:is([aria-label="Modelli"],[aria-label="Templates"]) button {
   min-width: 69px;
   padding-inline: 2px;
 }

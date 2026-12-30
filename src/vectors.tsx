@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import { Search, Database, MessagesSquare, ArrowUpRight } from "lucide-react";
 import type { Hit } from "../desktop/vectors";
@@ -89,14 +90,14 @@ export function Vectors({
     if (
       action === "clear" &&
       !confirm(
-        "Eliminare l’indice di questo modello per la libreria aperta? I file Markdown resteranno intatti.",
+        ui("Eliminare l’indice di questo modello per la libreria aperta? I file Markdown resteranno intatti."),
       )
     )
       return;
     running.current = true;
     stopped.current = false;
     wait(true);
-    notify("Connessione…");
+    notify(ui("Connessione…"));
     fail("");
     try {
       const q = question.trim();
@@ -119,21 +120,21 @@ export function Vectors({
       statsSet(result);
       const warnings = [
         result.warning,
-        result.failed ? "File non leggibili · " + result.failed : "",
+        result.failed ? ui("File non leggibili · ") + result.failed : "",
         result.stale
-          ? "File da indicizzare o aggiornare · " + result.stale
+          ? ui("File da indicizzare o aggiornare · ") + result.stale
           : "",
       ]
         .filter(Boolean)
         .join(" · ");
       if (action === "clear") {
         setTurns([]);
-        notify(["Indice eliminato", warnings].filter(Boolean).join(" · "));
+        notify([ui("Indice eliminato"), warnings].filter(Boolean).join(" · "));
         return;
       }
       if (action === "index") {
         notify(
-          ["File aggiornati · " + result.updated, warnings]
+          [ui("File aggiornati · ") + result.updated, warnings]
             .filter(Boolean)
             .join(" · "),
         );
@@ -141,7 +142,7 @@ export function Vectors({
       }
       const hits = (result.hits ?? []).slice(0, action === "chat" ? 5 : 10);
       if (!hits.length) {
-        notify(warnings || "Nessun passaggio disponibile.");
+        notify(warnings || ui("Nessun passaggio disponibile."));
         return;
       }
       const turn: Turn = {
@@ -151,7 +152,7 @@ export function Vectors({
         model: chat,
       };
       if (action === "chat") {
-        notify("Generazione della risposta…");
+        notify(ui("Generazione della risposta…"));
         const history = previous.map((t) => ({
           domanda: t.question.slice(0, 600),
           risposta: t.answer?.slice(0, 1200).replace(/\[\d+\]/g, ""),
@@ -176,7 +177,7 @@ export function Vectors({
         if (reply.error) fail(reply.error);
         if (reply.text)
           turn.answer =
-            reply.text + (reply.truncated ? "\n[Risposta troncata]" : "");
+            reply.text + (reply.truncated ? ui("\n[Risposta troncata]") : "");
       }
       setTurns([turn, ...turns].slice(0, 20));
       if (!stopped.current && (action !== "chat" || turn.answer)) ask("");
@@ -187,7 +188,7 @@ export function Vectors({
     } finally {
       running.current = false;
       wait(false);
-      if (stopped.current) notify("Operazione interrotta.");
+      if (stopped.current) notify(ui("Operazione interrotta."));
     }
   }
   return (
@@ -196,51 +197,50 @@ export function Vectors({
         className="panel vectors"
         role="dialog"
         aria-modal="true"
-        aria-label="Ricerca vettoriale"
+        aria-label={ui("Ricerca vettoriale")}
       >
         <div className="bar">
-          <h2>Ricerca vettoriale</h2>
+          <h2>{ui("Ricerca vettoriale")}</h2>
           <span className="grow">{library}</span>
-          <button onClick={close}>Chiudi</button>
+          <button onClick={close}>{ui("Chiudi")}</button>
         </div>
         <fieldset disabled={busy}>
           <small className="model-summary">
             {available
               ? [cfg.model, chat && "Chat · " + chat, cfg.base].filter(Boolean).join(" · ")
-              : "Scegli server e modello in Impostazioni → Ricerca vettoriale."}
+              : ui("Scegli server e modello in Impostazioni → Ricerca vettoriale.")}
           </small>
           <small>
-            Indicizzazione dei file salvati. Il server selezionato riceve il
-            testo dei file nuovi o modificati.
+            {ui("Indicizzazione dei file salvati. Il server selezionato riceve il testo dei file nuovi o modificati.")}
             {cfg.profile === "dgx"
-              ? " Usa una rete fidata o HTTPS per Custom OpenAI API."
+              ? ui(" Usa una rete fidata o HTTPS per Custom OpenAI API.")
               : ""}
           </small>
           <div className="vector-row">
             <button
               disabled={!available || !active}
-              title={active || "Seleziona un file salvato"}
+              title={active || ui("Seleziona un file salvato")}
               onClick={() => run("index", active)}
             >
-              Indicizza documento
+              {ui("Indicizza documento")}
             </button>
             <button disabled={!available} onClick={() => run("index")}>
               <Database />
-              Aggiorna repository
+              {ui("Aggiorna repository")}
             </button>
             <span className="grow">
               {stats
                 ? stats.files +
-                  " file · " +
+                  ui(" file · ") +
                   stats.chunks +
-                  (stats.chunks === 1 ? " passaggio" : " passaggi") +
+                  (stats.chunks === 1 ? ui(" passaggio") : ui(" passaggi")) +
                   (stats.dimensions
-                    ? " · " + stats.dimensions + " dimensioni"
+                    ? " · " + stats.dimensions + ui(" dimensioni")
                     : "")
                 : ""}
             </span>
             <button disabled={!stats?.files} onClick={() => run("clear")}>
-              Elimina indice
+              {ui("Elimina indice")}
             </button>
           </div>
         </fieldset>
@@ -248,10 +248,10 @@ export function Vectors({
           <span role="status">{progress}</span>
           {error && <span role="alert">{error}</span>}
           {busy ? (
-            <button onClick={cancel}>Interrompi</button>
+            <button onClick={cancel}>{ui("Interrompi")}</button>
           ) : (
             turns.length > 0 && (
-              <button onClick={() => setTurns([])}>Svuota cronologia</button>
+              <button onClick={() => setTurns([])}>{ui("Svuota cronologia")}</button>
             )
           )}
         </div>
@@ -259,11 +259,9 @@ export function Vectors({
           {!turns.length && (
             <div className="vector-empty">
               <Search />
-              <strong>Cerca per significato</strong>
+              <strong>{ui("Cerca per significato")}</strong>
               <p>
-                Aggiorna il repository, poi scrivi una domanda. Puoi trovare
-                passaggi pertinenti anche senza usare le stesse parole dei
-                documenti.
+                {ui("Aggiorna il repository, poi scrivi una domanda. Puoi trovare passaggi pertinenti anche senza usare le stesse parole dei documenti.")}
               </p>
             </div>
           )}
@@ -284,8 +282,8 @@ export function Vectors({
           <div className="vector-row">
             <input
               autoFocus
-              aria-label="Domanda"
-              placeholder="Che cosa vuoi trovare nel repository?"
+              aria-label={ui("Domanda")}
+              placeholder={ui("Che cosa vuoi trovare nel repository?")}
               maxLength={3500}
               value={question}
               onChange={(e) => ask(e.target.value)}
@@ -296,7 +294,7 @@ export function Vectors({
               disabled={busy || !question.trim() || !available}
             >
               <Search />
-              Cerca
+              {ui("Cerca")}
             </button>
             <button
               type="button"
@@ -304,19 +302,18 @@ export function Vectors({
               onClick={() => run("chat")}
             >
               <MessagesSquare />
-              Chiedi alla chat
+              {ui("Chiedi alla chat")}
             </button>
           </div>
           {provider && <label>
             <input type="checkbox" checked={external}
               disabled={busy || !cloudReady}
               onChange={e => setExternal(e.target.checked)} />
-            Invia domanda ed estratti a {provider.name} per la chat
-            {!cloudReady && " (configura chiave e modello in Assistente IA)"}
+            {ui("Invia domanda ed estratti a")} {provider.name} {ui("per la chat")}
+            {!cloudReady && ui(" (configura chiave e modello in Assistente IA)")}
           </label>}
           <small>
-            La chat invia al modello fino a 5 estratti e 2 scambi recenti. Le
-            risposte possono contenere errori.
+            {ui("La chat invia al modello fino a 5 estratti e 2 scambi recenti. Le risposte possono contenere errori.")}
           </small>
         </form>
       </div>
@@ -332,8 +329,8 @@ function Answer({ turn, open }: { turn: Turn; open: (hit: Hit) => void }) {
     const hit = hits[n - 1];
     if (!hit)
       return (
-        <small key={k} title="Riferimento non presente">
-          [fonte non valida]
+        <small key={k} title={ui("Riferimento non presente")}>
+          {ui("[fonte non valida]")}
         </small>
       );
     cited.add(n);
@@ -348,16 +345,16 @@ function Answer({ turn, open }: { turn: Turn; open: (hit: Hit) => void }) {
       <strong>{question}</strong>
       {answer && <div className="vector-answer">{content}</div>}
       {answer && !cited.size && (
-        <small>La risposta non contiene citazioni valide.</small>
+        <small>{ui("La risposta non contiene citazioni valide.")}</small>
       )}
-      <h3>{answer ? "Estratti inviati al modello" : "Passaggi più simili"}</h3>
+      <h3>{answer ? ui("Estratti inviati al modello") : ui("Passaggi più simili")}</h3>
       {hits.map((h, i) => (
         <div className="vector-result" key={i}>
           <button onClick={() => open(h)}>
             <ArrowUpRight />[{i + 1}] {h.id} · {h.heading}
           </button>
           <small>
-            {cited.has(i + 1) ? "Citato · " : ""}Coseno {h.score.toFixed(3)}
+            {cited.has(i + 1) ? ui("Citato · ") : ""}{ui("Coseno")} {h.score.toFixed(3)}
           </small>
           <details>
             <summary>

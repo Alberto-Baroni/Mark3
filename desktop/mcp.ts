@@ -1,3 +1,4 @@
+import { ui } from "./locale";
 import type { Session } from "./catalog";
 import { replace } from "./storage";
 import { join, dirname, relative } from "node:path";
@@ -155,7 +156,7 @@ export function setupMcp(
     active = undefined;
     old?.http.close();
     old?.http.closeAllConnections();
-    for (const done of pending.values()) done({ error: "Server arrestato" });
+    for (const done of pending.values()) done({ error: ui("Server arrestato") });
   }
   win.on("closed", stop);
   win.webContents.on("did-start-loading", stop);
@@ -203,7 +204,7 @@ export function setupMcp(
   ipcMain.handle("mcp-control", async (_, action: string, write: boolean) => {
     if (action === "stop") stop();
     if (action === "copy-json" || action === "copy-codex") {
-      if (!active) throw Error("Server non attivo");
+      if (!active) throw Error(ui("Server non attivo"));
       const url = active.status.url,
         headers = { Authorization: "Bearer " + active.token };
       clipboard.writeText(
@@ -222,20 +223,20 @@ export function setupMcp(
     }
     if (action !== "start" || active) return active?.status;
     if (!hasLibrary() || starting)
-      throw Error("Apri prima un repository o un file");
+      throw Error(ui("Apri prima un repository o un file"));
     starting = true;
     const token = randomBytes(32).toString("hex");
     const writable = write === true;
     const send: Send = (command) =>
       new Promise((resolve) => {
         if (active?.http !== http)
-          return resolve({ error: "Sessione scaduta" });
-        if (pending.size) return resolve({ error: "Mark3 occupato, riprova" });
+          return resolve({ error: ui("Sessione scaduta") });
+        if (pending.size) return resolve({ error: ui("Mark3 occupato, riprova") });
         const key = randomUUID();
         const timer = setTimeout(
           () =>
             pending.get(key)?.({
-              error: "Tempo scaduto, rileggi il documento prima di riprovare",
+              error: ui("Tempo scaduto, rileggi il documento prima di riprovare"),
             }),
           30000,
         );
@@ -309,7 +310,7 @@ export function setupMcp(
         !hasLibrary()
       ) {
         http.close();
-        throw Error("Avvio MCP interrotto");
+        throw Error(ui("Avvio MCP interrotto"));
       }
       const status = {
         url: "http://127.0.0.1:" + addr.port + "/mcp",

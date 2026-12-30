@@ -18,6 +18,7 @@
     "test:proof": "npm run build && node tests/proof.cjs",
     "test:assistance": "npm run build && node tests/assistance.cjs",
     "test:controls": "npm run build && node tests/controls.cjs",
+    "test:locale": "npm run build && node tests/locale.cjs",
     "test:help": "npm run build && node tests/help.cjs",
     "test:vectors": "npm run build && node tests/vectors.cjs"
   },

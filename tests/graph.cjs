@@ -1,4 +1,4 @@
-const { _electron } = require("playwright");
+const launchItalian = require("./launchItalian.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -12,7 +12,7 @@ async function test() {
   const links = files.slice(0, 80).map(file => "[Doc](" + file + ")");
   links.push("[Mancante](" + "percorso/".repeat(25) + "file.md)");
   await fs.writeFile(path.join(repo, "README.md"), "# Index\n" + links.join("\n"));
-  const app = await _electron.launch({ args: [".", "--user-data-dir=" + path.join(dir, "profile")] });
+  const app = await launchItalian({ args: [".", "--user-data-dir=" + path.join(dir, "profile")] });
   try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(15000);
