@@ -109,6 +109,23 @@ async function test() {
       assert.ok(!(await source.innerText()).includes("mermaid"));
       await configure();
     }
+    await field("Server IA").selectOption("openai");
+    assert.equal(await field("URL base API").isEditable(), false);
+    assert.equal(await field("URL base API").inputValue(), "https://api.openai.com/v1");
+    await field("Chiave API").fill("fake-secret-openai");
+    await field("Modello").fill("custom-model");
+    await field("Server IA").selectOption("anthropic");
+    assert.equal(await field("Chiave API").inputValue(), "");
+    assert.equal(await field("URL base API").inputValue(), "https://api.anthropic.com/v1");
+    await click("Chiudi");
+    await click("Assistente IA");
+    await field("Prompt").fill("Test");
+    assert.ok(await page.getByRole("button", { name: "Genera", exact: true }).isDisabled());
+    await click("Chiudi");
+    await configure();
+    await field("Server IA").selectOption("openai");
+    assert.equal(await field("Chiave API").inputValue(), "fake-secret-openai");
+    assert.equal(await field("Modello").inputValue(), "custom-model");
     await field("Server IA").selectOption("dgx");
     await field("URL base API").fill("http://192.168.10.5:8000/v1");
     await field("Modello").fill("spark-model");

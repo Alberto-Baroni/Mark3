@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { DocumentTab } from "./editor";
 import type { Generation } from "../desktop/llm";
-import { aiSettings } from "./modelSettings";
+import { aiSettings, useSavedKey } from "./modelSettings";
+import { cloudProvider } from "../desktop/providers";
 import { diagram, svgUrl, markup } from "./render";
 import { blocks } from "./prose";
 import { Divider } from "./resize";
@@ -42,6 +43,9 @@ export function AI({
   });
   const original = source.slice(from, to);
   const [config] = useState(() => aiSettings());
+  const provider = cloudProvider(config.profile);
+  const { saved } = useSavedKey(config);
+  const missingKey = !!provider && !config.key.trim() && !saved;
   const [busy, wait] = useState(""),
     [error, fail] = useState(""),
     [status, info] = useState("");
@@ -253,9 +257,12 @@ export function AI({
             )}
             <small>{context.length} caratteri di contesto</small>
           </div>
+          {provider && <small>{missingKey
+            ? "Inserisci la chiave API di " + provider.name + " in Impostazioni → Assistente IA."
+            : "Prompt e contesto saranno inviati a " + provider.name + ". Possono essere applicati costi API."}</small>}
           {config.profile === "dgx" && (
             <small>
-              Il testo viene inviato al DGX indicato.
+              Il testo viene inviato al server Custom OpenAI API indicato.
               {!config.base.startsWith("https:") &&
                 " HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS."}
             </small>
@@ -286,7 +293,7 @@ export function AI({
           </span>
           {!busy && mermaid && render.text === draft && render.error && (
             <button
-              disabled={!config.model || !config.base || draft.length > 100000}
+              disabled={missingKey || !config.model || !config.base || draft.length > 100000}
               onClick={() => request(true)}
             >
               Correggi bozza con IA
@@ -298,7 +305,7 @@ export function AI({
             <button
               className="primary"
               disabled={
-                !config.base.trim() ||
+                missingKey || !config.base.trim() ||
                 !config.model.trim() ||
                 !prompt.trim() ||
                 context.length > 100000

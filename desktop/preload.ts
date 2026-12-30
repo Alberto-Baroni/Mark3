@@ -6,6 +6,8 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  llmKey: (settings: Settings, action: "status" | "save" | "remove"):
+    Promise<{ saved?: boolean; error?: string }> => ipcRenderer.invoke("llm-key", settings, action),
   updates: (action: import("./updateService").UpdateAction): Promise<import("./updateService").UpdateState> =>
     ipcRenderer.invoke("updates", action),
   updateListener: (cb: (state: import("./updateService").UpdateState) => void) => {

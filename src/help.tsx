@@ -297,7 +297,7 @@ const topics: Topic[] = [
     items: [
       [
         "Esporta un documento",
-        "Apri Esporta e scegli PDF, HTML, Word (DOCX), LaTeX (TEX), EPUB, MOBI, Markdown o Sito offline. Per MOBI installa Calibre. Premi Crea documento e scegli la destinazione.",
+        "Apri Esporta e scegli il formato. Per DOCX, LaTeX, EPUB e MOBI installa Pandoc oppure metti pandoc.exe in una cartella pandoc accanto a Mark3.exe. Per MOBI installa anche Calibre. PDF, HTML, Markdown e Sito offline funzionano senza Pandoc. Premi Crea documento e scegli la destinazione.",
       ],
       [
         "Manuale con più capitoli",
@@ -318,8 +318,12 @@ const topics: Topic[] = [
         "In Impostazioni → Assistente IA scegli Ollama o LM Studio, verifica l’indirizzo e premi Carica modelli. Puoi anche inserire l’ID di un modello compatibile con le API OpenAI.",
       ],
       [
-        "DGX Spark",
-        "Scegli il profilo di rete privata e indica l’URL base del server, ad esempio https://dgx.local:8000/v1. La chiave resta in memoria. Controlla la destinazione prima di inviare contenuti.",
+        "OpenAI e Claude",
+        "In Impostazioni → Assistente IA scegli OpenAI o Claude (Anthropic). Inserisci la chiave API, premi Salva chiave per riutilizzarla ai prossimi avvii e scegli un modello di chat. Il fornitore riceve il prompt e il contesto scelto e può addebitare costi. Per inviare anche domande ed estratti dalla chat del repository, attiva la casella nel pannello di ricerca vettoriale.",
+      ],
+      [
+        "Custom OpenAI API",
+        "Scegli il profilo di rete privata e indica l’URL base del server, ad esempio https://server.local:8000/v1. Premi Salva chiave per conservarla cifrata sul PC. Controlla la destinazione prima di inviare contenuti.",
       ],
       [
         "Genera o riscrivi testo",

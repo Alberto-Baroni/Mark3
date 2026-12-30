@@ -17,6 +17,7 @@ release/
 out/
 /tools/pandoc*/
 /tools/pandoc.zip
+/pandoc/
 
 # Configurazioni private e credenziali (anche nelle sottocartelle)
 .env

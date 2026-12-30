@@ -1,26 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../desktop/llm";
+import { cloudProvider, cloudProviders } from "../desktop/providers";
 
 type Service = "ai" | "vectors";
 type Profile = Settings["profile"];
 const presets = {
   ollama: ["Ollama", "http://127.0.0.1:11434/v1"],
   studio: ["LM Studio", "http://127.0.0.1:1234/v1"],
-  dgx: ["DGX Spark · rete privata", ""],
+  dgx: ["Custom OpenAI API", ""],
   local: ["Altro server locale", ""],
+  openai: [cloudProviders.openai.name, cloudProviders.openai.base],
+  anthropic: [cloudProviders.anthropic.name, cloudProviders.anthropic.base],
 };
 const keys = new Map<string, string>();
 
 function profileFor(service: Service): Profile {
   const saved = localStorage.getItem(service + ".profile") as Profile;
+  if (service === "vectors" && cloudProvider(saved)) return "ollama";
   return Object.hasOwn(presets, saved) ? saved : "ollama";
 }
 
 export function aiSettings(profile = profileFor("ai")): Settings {
-  const base = localStorage.getItem("ai.base." + profile) ?? presets[profile][1];
+  const provider = cloudProvider(profile);
+  const base = provider?.base ?? localStorage.getItem("ai.base." + profile) ?? presets[profile][1];
   return {
-    profile, base,
-    model: localStorage.getItem("ai.model." + profile) ?? "",
+    profile, base, service: "ai",
+    model: localStorage.getItem("ai.model." + profile) ?? provider?.model ?? "",
     key: keys.get("ai." + profile + "@" + base) ?? "",
   };
 }
@@ -29,11 +34,10 @@ export function vectorSettings(profile = profileFor("vectors")): Settings {
   const original = aiSettings(profile);
   const base = localStorage.getItem("vectors.base." + profile) ?? original.base;
   return {
-    profile, base,
+    profile, base, service: "vectors",
     model: localStorage.getItem("vectors.model." + profile) ??
       (profile === "ollama" ? "qwen3-embedding:0.6b" : ""),
-    key: keys.get("vectors." + profile + "@" + base) ??
-      (original.base === base ? original.key : ""),
+    key: keys.get("vectors." + profile + "@" + base) ?? "",
   };
 }
 
@@ -41,10 +45,29 @@ export function chatModel(profile: Profile) {
   return localStorage.getItem("vectors.chat." + profile) ?? aiSettings(profile).model;
 }
 
+export function useSavedKey({ service, profile, base }: Settings) {
+  const [stored, setStored] = useState("");
+  const [revision, refresh] = useState(0);
+  const id = JSON.stringify([service, profile, base]);
+  useEffect(() => {
+    let active = true;
+    if (base.trim()) {
+      window.mark3.llmKey({ service, profile, base, key: "", model: "" }, "status")
+        .then(result => { if (active) setStored(result.saved ? id : ""); })
+        .catch(() => { if (active) setStored(""); });
+    }
+    return () => { active = false; };
+  }, [service, profile, base, id, revision]);
+  return { saved: stored === id, reload: () => refresh(n => n + 1) };
+}
+
 export function ModelSettings({ service }: { service: Service }) {
   const vectors = service === "vectors";
   const load = vectors ? vectorSettings : aiSettings;
   const [config, update] = useState(() => load());
+  const provider = cloudProvider(config.profile);
+  const { saved, reload } = useSavedKey(config);
+  const [saving, setSaving] = useState(false);
   const [chat, setChat] = useState(() => chatModel(config.profile));
   const [models, list] = useState<string[]>([]);
   const [status, info] = useState("");
@@ -66,7 +89,25 @@ export function ModelSettings({ service }: { service: Service }) {
     if (!/[@?#]/.test(next.base))
       localStorage.setItem(service + ".base." + next.profile, next.base);
     localStorage.setItem(service + ".model." + next.profile, next.model);
-    keys.set(service + "." + next.profile + "@" + next.base, next.key);
+    const id = service + "." + next.profile + "@" + next.base;
+    if (next.key) keys.set(id, next.key);
+    else keys.delete(id);
+  }
+  async function manage(action: "save" | "remove") {
+    setSaving(true);
+    fail("");
+    info("");
+    try {
+      const result = await window.mark3.llmKey(config, action);
+      if (result.error) return fail(result.error);
+      change({ ...config, key: "" });
+      reload();
+      info(result.saved ? "Chiave salvata con cifratura." : "Chiave rimossa.");
+    } catch {
+      fail("Operazione sulla chiave non riuscita.");
+    } finally {
+      setSaving(false);
+    }
   }
   function changeChat(value: string) {
     setChat(value);
@@ -108,7 +149,7 @@ export function ModelSettings({ service }: { service: Service }) {
           ? "Il modello di embedding indicizza i documenti e cerca i passaggi. La chat è facoltativa."
           : "Il modello genera testo, correzioni e diagrammi Mermaid."}
       </small>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || saving}>
         <label>
           Server
           <select aria-label={vectors ? "Server embedding" : "Server IA"}
@@ -118,14 +159,16 @@ export function ModelSettings({ service }: { service: Service }) {
               change(load(profile));
               if (vectors) setChat(chatModel(profile));
             }}>
-            {Object.entries(presets).map(([id, [label]]) => (
+            {Object.entries(presets).filter(([id]) => !vectors || !cloudProvider(id)).map(([id, [label]]) => (
               <option key={id} value={id}>{label}</option>
             ))}
           </select>
         </label>
+        {provider && <small>Prompt e contesto vengono inviati a {provider.name}. Possono essere applicati costi API.</small>}
         <label>
           URL base API
           <input aria-label={vectors ? "URL embedding" : "URL base API"}
+            readOnly={!!provider}
             value={config.base} placeholder="http://192.168.1.50:8000/v1"
             onChange={(e) => {
               list([]);
@@ -134,13 +177,19 @@ export function ModelSettings({ service }: { service: Service }) {
             }} />
         </label>
         <label>
-          Chiave API facoltativa
+          {provider ? "Chiave API obbligatoria" : "Chiave API facoltativa"}
           <input type="password" autoComplete="off"
             aria-label={vectors ? "Chiave embedding" : "Chiave API"}
-            value={config.key} placeholder="Solo per questa sessione"
+            value={config.key} placeholder={saved ? "Chiave salvata · inserisci per sostituire" : "Inserisci chiave API"}
             onChange={(e) => change({ ...config, key: e.target.value })} />
         </label>
-        <button disabled={!config.base.trim()} onClick={fetchModels}>Carica modelli</button>
+        <div>
+          <button disabled={!config.base.trim() || !config.key.trim()} onClick={() => manage("save")}>
+            {saved ? "Sostituisci chiave" : "Salva chiave"}
+          </button>
+          {saved && <button onClick={() => manage("remove")}>Rimuovi chiave</button>}
+        </div>
+        <button disabled={!config.base.trim() || (!!provider && !config.key.trim() && !saved)} onClick={fetchModels}>Carica modelli</button>
         <label>
           {vectors ? "Modello embedding" : "Modello"}
           <input aria-label={vectors ? "Modello embedding" : "Modello"}
@@ -172,7 +221,7 @@ export function ModelSettings({ service }: { service: Service }) {
       {config.profile === "dgx" && !config.base.startsWith("https:") && (
         <p>HTTP non cifra testo o chiave. Usa una rete fidata o HTTPS.</p>
       )}
-      <small>Indirizzo e modelli si salvano in locale. La chiave resta solo in memoria.</small>
+      <small>Salva la chiave per riutilizzarla su questo PC con questo servizio e URL. Senza salvataggio, la nuova chiave vale solo per questa sessione.</small>
       <div role="status">{busy ? "Connessione…" : status}</div>
       {busy && <button onClick={() => window.mark3.cancelLlm()}>Interrompi</button>}
       {error && <div role="alert">{error}</div>}

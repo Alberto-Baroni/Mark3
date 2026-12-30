@@ -1,6 +1,6 @@
 # Mark3 1.5.0 · Assistente IA per Markdown e Mermaid
 
-L’assistente è facoltativo e funziona senza il server MCP. Il modello viene eseguito da un servizio compatibile con le API OpenAI sulla macchina locale o sul DGX Spark della rete privata. Mark3 non scarica modelli.
+L’assistente è facoltativo e funziona senza il server MCP. Il modello viene eseguito da un servizio compatibile con le API OpenAI sulla macchina locale o su un server della rete privata. Mark3 non scarica modelli.
 
 ## Configurazione
 
@@ -10,10 +10,10 @@ Apri **Impostazioni → Assistente IA** e scegli il profilo. La configurazione v
 | --- | --- |
 | Ollama | `http://127.0.0.1:11434/v1` |
 | LM Studio | `http://127.0.0.1:1234/v1` |
-| DGX Spark · rete privata | `http://192.168.1.50:8000/v1` |
+| Custom OpenAI API | `http://192.168.1.50:8000/v1` |
 | Altro server locale | `http://127.0.0.1:8080/v1` |
 
-Per il DGX sostituisci l’esempio con l’IP privato o il nome host, la porta e il percorso effettivi. Puoi compilare indirizzo e ID modello anche a macchina spenta. Non includere `/models` o `/chat/completions` nell’URL base. I profili conservano separatamente l’indirizzo e il modello. Se il server richiede un token Bearer, inseriscilo nel campo **Chiave API** senza il prefisso Bearer. Mark3 lo tiene in memoria fino al ricaricamento dell’app.
+Per Custom OpenAI API sostituisci l’esempio con l’IP privato o il nome host, la porta e il percorso effettivi. Puoi compilare indirizzo e ID modello anche a macchina spenta. Non includere `/models` o `/chat/completions` nell’URL base. I profili conservano separatamente l’indirizzo e il modello. Se il server richiede un token Bearer, inseriscilo nel campo **Chiave API** senza il prefisso Bearer. Premi **Salva chiave** per conservarlo cifrato sul PC. Puoi sostituirlo o rimuoverlo dallo stesso profilo.
 
 Premi **Carica modelli** e scegli un modello di generazione, oppure digita l’ID a mano se il server non espone l’elenco. Il collaudo con Ollama è stato eseguito con `qwen2.5-coder:3b`. Il tempo massimo per l’elenco è 10 secondi e per la generazione 3 minuti. **Interrompi** annulla l’attesa del client. Il server può continuare l’elaborazione.
 
@@ -39,7 +39,7 @@ Esempio di prompt per un diagramma di sequenza
 
 ## Rete e limiti
 
-Il processo principale usa GET per l’elenco dei modelli e POST Chat Completions per generare il testo, con risposta JSON senza streaming. I profili locali accettano solo loopback. Il DGX richiede un indirizzo privato IPv4 o IPv6 ULA. I reindirizzamenti vengono rifiutati. Usa HTTPS con certificato attendibile per il DGX, soprattutto in presenza di chiavi. Il server configurato riceve il prompt e il contesto scelto. Per restare offline verifica che anche il servizio esegua il modello localmente.
+Il processo principale usa GET per l’elenco dei modelli e POST Chat Completions per generare il testo, con risposta JSON senza streaming. I profili locali accettano solo loopback. Custom OpenAI API richiede un indirizzo privato IPv4 o IPv6 ULA. I reindirizzamenti vengono rifiutati. Usa HTTPS con certificato attendibile per Custom OpenAI API, soprattutto in presenza di chiavi. Il server configurato riceve il prompt e il contesto scelto. Per restare offline verifica che anche il servizio esegua il modello localmente.
 
 Il contesto è limitato a 100.000 caratteri e la risposta a 4 MiB. Il limite effettivo del modello può essere inferiore. Verifica sempre le proposte. L’anteprima Mermaid controlla il rendering, mentre la correttezza dei contenuti richiede una revisione.
 

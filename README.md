@@ -13,7 +13,15 @@ Mark3 is an offline Markdown editor for Windows x64. Open a single file or a fol
 | Navigation | SQLite FTS5 full-text search, document outlines, backlinks and an interactive link graph. |
 | Publishing | HTML, static sites, PDF via Chromium, DOCX, EPUB 3 and LaTeX via Pandoc, and MOBI via Pandoc and Calibre. |
 
-Git history requires Git on `PATH`. The optional AI assistant, vector search and repository chat use a configured local or private-network model service. Mark3 does not download models. Check the endpoint before indexing, as document passages are sent to the embedding service.
+Git history requires Git on `PATH`. The optional AI features support local and private-network servers. Mark3 does not download models. Check the endpoint before indexing, as document passages are sent to the embedding service.
+
+## Use OpenAI or Claude
+
+1. Open **Impostazioni → Assistente IA** and select **OpenAI** or **Claude (Anthropic)**. Mark3 uses the provider’s fixed HTTPS endpoint.
+2. Enter your API key. Choose **Salva chiave** to reuse it after restart. Mark3 stores it encrypted with Electron safeStorage (Windows DPAPI) in the user profile. Keys are separate for each service, profile and base URL. Use **Sostituisci chiave** or **Rimuovi chiave** to update or delete it. Unsaved keys last for the current session only.
+3. Use the suggested model, enter a model ID or choose **Carica modelli** and select a model that supports [Chat Completions](https://developers.openai.com/api/docs/api-reference/chat/create) or [Claude Messages](https://platform.claude.com/docs/en/api/messages/create).
+
+Generating sends the prompt and selected context to the provider and may incur API charges. Repository indexing and search continue to use the separately configured embedding server. To use the cloud assistant in repository chat, enable the checkbox in the repository search panel each time you open it. Chat sends the question, up to five source passages with file references and up to two past exchanges.
 
 ## Connect an MCP client
 
@@ -53,17 +61,18 @@ Keep the file self-contained. Mark3 rejects CSS containing `@import`, `url(` or 
 
 ## Build and run from source
 
-Use PowerShell from the repository root on Windows x64. Install Node.js 22.13 or later with npm. Internet access is needed for the initial dependency and Pandoc downloads.
+Use PowerShell from the repository root on Windows x64. Install Node.js 24 or later with npm. Internet access is needed for the initial dependency and third-party source downloads.
 
 ```powershell
 npm ci
-.\tools\pandoc.ps1
 npm run build
 ```
 
 For MOBI export, install [Calibre](https://calibre-ebook.com/download_windows) separately in its default Windows location or add the folder containing `ebook-convert` to `PATH` and restart Mark3. Mark3 converts a temporary EPUB locally and saves only the MOBI file.
 
-The [Pandoc setup script](tools/pandoc.ps1) downloads Pandoc 3.15, verifies its SHA-256 checksum and extracts it to `tools\pandoc-3.15\`. You can skip this step for basic editing. Packaging requires the local copy even if Pandoc is on `PATH`.
+For DOCX, EPUB, LaTeX and MOBI, install [Pandoc](https://pandoc.org/installing.html) separately and restart Mark3. For portable use, extract the official Windows ZIP and place the executable at `pandoc\pandoc.exe` next to `Mark3.exe`. Mark3 checks this folder first, then standard Windows installations and the directories on `PATH`. Keep your portable copy when moving or upgrading the app. PDF, Markdown, HTML and offline sites work without Pandoc.
+
+For development only, [tools/pandoc.ps1](tools/pandoc.ps1) downloads Pandoc 3.15, verifies its SHA-256 checksum and extracts it to `tools\pandoc-3.15\`. Run it if needed before acceptance tests. Packaging excludes this copy.
 
 The build checks TypeScript, compiles the Electron main process and preload into `build\`, bundles the interface with Vite into `build\renderer\` and copies the offline assets.
 
@@ -88,6 +97,8 @@ npm run package
 
 For an unpacked build only, use `npm run package -- --dir`. Both commands run the build and [packaging script](tools/package.cjs). Running `npx electron-builder --win --x64` directly bypasses the project's bundling and resource configuration.
 
+Use `npm run package -- --preview` for an isolated test build in `release\preview-<version>\` without creating or replacing the signed update manifest. The packager downloads the [pinned third-party materials](tools/third-party.json) into `build\third-party-cache` once. It verifies their SHA-256 hashes on every run. Review version pins, sources and notices when updating the spellchecker or dictionaries.
+
 Choose a deployment method from the contents of `release\`.
 
 | Artifact | Deployment |
@@ -97,7 +108,7 @@ Choose a deployment method from the contents of `release\`.
 | ZIP archive | Extract the entire archive to a writable folder and run `Mark3.exe`. Keep the executable and its supporting files together. |
 | `win-unpacked\` | Run `release\win-unpacked\Mark3.exe` directly for local verification. |
 
-The package includes Electron, Pandoc, dictionaries, examples and third-party notices. End users do not need Node.js or npm. To verify the deployment, open a sample Markdown file, check its preview and export it to PDF and DOCX to exercise both export engines.
+The package includes Electron, dictionaries, examples, third-party notices and spellchecker sources. End users do not need Node.js or npm. To verify the deployment, export a sample to PDF and, with Pandoc available, DOCX.
 
 ## In-place updates from Mark3 1.9.0
 
@@ -114,7 +125,13 @@ Choose **Scarica aggiornamento**, then **Installa e riavvia**. The second action
 
 Mark3 checks the signed manifest and SHA-512 of the full installer. This is separate from Windows Authenticode. No GitHub token or Microsoft account credentials are stored by Mark3. The updater does not use `latest.yml` or differential downloads.
 
+For manual downloads, publish the ZIP and both detached Ed25519 signatures (`.exe.sig` and `.zip.sig`) alongside the installer and manifest. Each signature covers the exact bytes of its matching file. From a trusted checkout after building, verify a download with Node.js, replacing the path as needed.
+
+```powershell
+node -e "const fs=require('node:fs'),f=process.argv[1];if(!require('node:crypto').verify(null,fs.readFileSync(f),require('./build/updates.js').publicKey,fs.readFileSync(f+'.sig')))throw Error('Invalid signature');console.log('Signature OK')" .\release\Mark3-Setup-1.9.1.exe
+```
+
 ## Further reading
 
-The [architecture notes](docs/architettura.md), [Git history guide](docs/storico-git.md) and [vector search guide](docs/mark3-1.6.0-ricerca.md) are in Italian. Mark3 is distributed under the [MIT license](LICENSE). See `resources\NOTICES.txt` and `resources\tools\pandoc-3.15\` for bundled component notices.
+The [architecture notes](docs/architettura.md), [Git history guide](docs/storico-git.md) and [vector search guide](docs/mark3-1.6.0-ricerca.md) are in Italian. Mark3's original code is distributed under the [MIT license](LICENSE), included as `resources\LICENSE.txt`. Third-party components retain their own licenses. See `resources\NOTICES.txt`, `resources\third-party\README.txt` and the [component guide](tools/THIRD-PARTY.txt).
 

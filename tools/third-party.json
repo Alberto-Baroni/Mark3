@@ -1,0 +1,42 @@
+{
+  "hunspell-1.7.3.zip": {
+    "url": "https://codeload.github.com/hunspell/hunspell/zip/c5f98152a274e25b5107101104bef632b83a0cc9",
+    "sha256": "b1171a62d53e702c3c0ae55ae65c104b101615206c1c37495794f981037c4708"
+  },
+  "hunspell-wasm-1.0.1.zip": {
+    "url": "https://codeload.github.com/farscrl/hunspell-wasm/zip/63f4605a9185b9fa211910eea68510dea8095d4c",
+    "sha256": "e203bf93db1f4d5515e79b197d41dfe2895493481060af2393ad5b37b67ed5da"
+  },
+  "igerman98-20161207.tar.bz2": {
+    "url": "https://www.j3e.de/ispell/igerman98/dict/igerman98-20161207.tar.bz2",
+    "sha256": "17296f03c5fea62d76ecc530ebe80f6adc430278f58d472dc1842d71612960a8"
+  },
+  "rla-es-2.8.zip": {
+    "url": "https://codeload.github.com/sbosio/rla-es/zip/4e0c90a1928746d1dd14bd330340b63cf72df075",
+    "sha256": "163ce53704d153a2b699bf3f5e2a8f51b28f31badf6ad9da579622ab1e8e926b"
+  },
+  "crawl.sh": {
+    "url": "https://raw.githubusercontent.com/wooorm/dictionaries/a7c018ca64fcb125cabbd5e4ab120b146b2fa0e8/script/crawl.sh",
+    "sha256": "c1160f4b5bc69fdf7887faede4daa494469252f4adbd2e208b840b63167f4400"
+  },
+  "dictionary-MIT.txt": {
+    "url": "https://raw.githubusercontent.com/wooorm/dictionaries/a7c018ca64fcb125cabbd5e4ab120b146b2fa0e8/license",
+    "sha256": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
+  },
+  "Emscripten.txt": {
+    "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.6/LICENSE",
+    "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+  },
+  "GPL-2.0.txt": {
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/GPL-2.0-only.txt",
+    "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3"
+  },
+  "GPL-3.0.txt": {
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/GPL-3.0-only.txt",
+    "sha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+  },
+  "MPL-2.0.txt": {
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/MPL-2.0.txt",
+    "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+  }
+}

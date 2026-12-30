@@ -1,12 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { build, Platform } = require("electron-builder");
+const { prepare, checkPackage } = require("./third-party.cjs");
 const meta = require("../package.json");
 async function pack() {
-  if (!fs.existsSync("tools/pandoc-3.15/pandoc.exe"))
-    throw Error("Eseguire prima tools/pandoc.ps1");
-  const dir = ".stage";
-  fs.mkdirSync(dir, { recursive: true });
+  const preview = process.argv.includes("--preview");
+  fs.mkdirSync(".stage", { recursive: true });
+  const dir = fs.mkdtempSync(".stage/app-");
+  await prepare(dir + "/third-party");
   fs.cpSync("build/renderer", dir + "/renderer", { recursive: true });
   fs.copyFileSync("build/preload.js", dir + "/preload.js");
   require("esbuild").buildSync({
@@ -38,13 +39,15 @@ async function pack() {
       name: "mark3",
       productName: "Mark3",
       version: meta.version,
+      license: meta.license,
       description: "Editor Markdown offline",
       main: "main.js",
       private: true,
     }),
   );
-  let notices =
-    "Mark3 · Componenti di terze parti\nPandoc 3.15 · https://github.com/jgm/pandoc/releases/tag/3.15 · vedere tools/pandoc-3.15 per licenze e copyright.\n";
+  let notices = fs.readFileSync("LICENSE", "utf8") + "\n" +
+    fs.readFileSync("tools/THIRD-PARTY.txt", "utf8") +
+    "\n\nDipendenze di Mark3 e strumenti di compilazione\n";
   for (const [name, info] of Object.entries(
     require("../package-lock.json").packages,
   )) {
@@ -52,7 +55,7 @@ async function pack() {
     notices += "\n" + name + " " + info.version + " · " + info.license + "\n";
     for (const file of fs.readdirSync(name))
       if (
-        /^(license|licence|third.party.notices|notice)(\.(txt|md))?$/i.test(
+        /^(licen[cs]e|copying|third[_.-]?party[_.-]?notices?(text)?|notice)(\.(txt|md))?$/i.test(
           file,
         ) &&
         fs.statSync(path.join(name, file)).isFile()
@@ -67,11 +70,12 @@ async function pack() {
     config: {
       appId: "it.mark3.desktop",
       productName: "Mark3",
-      directories: { app: dir, output: "release" },
+      directories: { app: dir, output: preview ? "release/preview-" + meta.version : "release" },
       electronVersion: require("electron/package.json").version,
       electronDist: path.dirname(require("electron")),
-      files: ["main.js", "preload.js", "renderer/**/*", "!renderer/dict/**/*", "NOTICES.txt"],
+      files: ["main.js", "preload.js", "renderer/**/*", "!renderer/dict/**/*", "!**/node_modules/**/*", "NOTICES.txt"],
       asar: true,
+      afterPack: async ({ appOutDir }) => checkPackage(appOutDir),
       npmRebuild: false,
       compression: "normal",
       win: { signAndEditExecutable: false },
@@ -86,15 +90,16 @@ async function pack() {
         { from: "build/maintenance.cjs", to: "maintenance.cjs" },
         { from: "build/spell.cjs", to: "spell.cjs" },
         { from: "build/renderer/dict", to: "dict" },
-        { from: ".stage/NOTICES.txt", to: "NOTICES.txt" },
-        { from: "tools/pandoc-3.15", to: "tools/pandoc-3.15" },
+        { from: "LICENSE", to: "LICENSE.txt" },
+        { from: dir + "/NOTICES.txt", to: "NOTICES.txt" },
+        { from: dir + "/third-party", to: "third-party" },
         { from: "examples", to: "examples" },
       ],
     },
   });
   const setup = artifacts.find(file => file.endsWith(".exe"));
-  if (setup) {
-    require("./sign-release.cjs")(setup, meta.version);
+  if (setup && !preview) {
+    require("./sign-release.cjs")(setup, meta.version, artifacts.find(file => file.endsWith(".zip")));
     // NSIS only preserves existing shortcuts with --updated when the
     // installation directory is selectable during a fresh install.
     fs.writeFileSync(

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Search, Database, MessagesSquare, ArrowUpRight } from "lucide-react";
 import type { Hit } from "../desktop/vectors";
 import type { VectorReply } from "../desktop/vectorService";
-import { chatModel, vectorSettings } from "./modelSettings";
+import { aiSettings, chatModel, useSavedKey, vectorSettings } from "./modelSettings";
+import { cloudProvider } from "../desktop/providers";
 import "./vectors.css";
 
 type Turn = {
@@ -35,12 +36,17 @@ export function Vectors({
     [error, fail] = useState("");
   const [busy, wait] = useState(false),
     [question, ask] = useState("");
-  const [chat] = useState(() => chatModel(cfg.profile));
+  const [assistant] = useState(() => aiSettings());
+  const provider = cloudProvider(assistant.profile);
+  const { saved } = useSavedKey(assistant);
+  const cloudReady = (saved || !!assistant.key.trim()) && !!assistant.model.trim();
+  const [external, setExternal] = useState(false);
+  const chat = external ? assistant.model : chatModel(cfg.profile);
   const running = useRef(false),
     stopped = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const available = !!cfg.base.trim() && !!cfg.model.trim();
-  const destination = cfg.profile + "@" + cfg.base;
+  const destination = cfg.profile + "@" + cfg.base + (external ? "|" + assistant.base : "");
   const chatHistory = turns.filter(
     (t) => t.answer && t.server === destination && t.model === chat,
   );
@@ -157,7 +163,7 @@ export function Vectors({
           estratto: h.text,
         }));
         const reply = await window.mark3.llm(
-          { ...cfg, model: chat },
+          external ? assistant : { ...cfg, model: chat },
           {
             kind: "markdown",
             prompt:
@@ -207,7 +213,7 @@ export function Vectors({
             Indicizzazione dei file salvati. Il server selezionato riceve il
             testo dei file nuovi o modificati.
             {cfg.profile === "dgx"
-              ? " Usa una rete fidata o HTTPS per il DGX."
+              ? " Usa una rete fidata o HTTPS per Custom OpenAI API."
               : ""}
           </small>
           <div className="vector-row">
@@ -301,6 +307,13 @@ export function Vectors({
               Chiedi alla chat
             </button>
           </div>
+          {provider && <label>
+            <input type="checkbox" checked={external}
+              disabled={busy || !cloudReady}
+              onChange={e => setExternal(e.target.checked)} />
+            Invia domanda ed estratti a {provider.name} per la chat
+            {!cloudReady && " (configura chiave e modello in Assistente IA)"}
+          </label>}
           <small>
             La chat invia al modello fino a 5 estratti e 2 scambi recenti. Le
             risposte possono contenere errori.

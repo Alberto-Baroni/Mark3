@@ -1,0 +1,42 @@
+Mark3 · Licenze e sorgenti
+
+Mark3 è distribuito con licenza MIT. Il testo completo è in resources/LICENSE.txt.
+I componenti indipendenti conservano i rispettivi diritti e le licenze indicate
+in resources/NOTICES.txt, LICENSE.electron.txt e LICENSES.chromium.html.
+I percorsi seguenti sono relativi a resources/third-party. sources.json elenca
+gli URL di provenienza e gli hash SHA-256 dei materiali scaricati.
+
+Correttore
+
+Hunspell 1.7.3, Copyright (C) 2002-2022 Németh László, deriva da MySpell
+di Kevin Hendricks. Distribuiamo il motore secondo MPL 1.1. Si vedano
+COPYING.MPL.txt, license.hunspell.txt e license.myspell.txt. Le opzioni
+alternative offerte dagli autori restano disponibili. Il codice del motore
+è in hunspell-1.7.3.zip. Il wrapper @farscrl/hunspell-wasm 1.0.1 è MIT.
+Il codice e gli script di compilazione sono in hunspell-wasm-1.0.1.zip.
+Per ricostruire il modulo, estrarre il wrapper, mettere il contenuto della
+cartella principale dell'archivio Hunspell in native/vendor/hunspell e seguire
+il README del wrapper (Docker, pnpm run build:wasm). Vedere Emscripten.txt
+per il runtime generato. Mark3 utilizza il modulo senza modificare il motore.
+
+Dizionari
+
+I file di testo modificabili .aff e .dic si trovano in ../dict. Mark3 li
+copia senza modifiche dai pacchetti dictionary-* di wooorm/dictionaries.
+Per ogni lingua dictionary-<lingua>.txt conserva l'avviso del fornitore.
+Il file crawl.sh documenta la normalizzazione dei dati da parte del progetto
+upstream (dictionary-MIT.txt). Non occorre eseguirlo per usare i dizionari.
+
+it     Italian Writing Aids, Andrea Pescetti e altri. GPL 3.
+de     igerman98, Björn Jacke. GPL 3, disponibile anche GPL 2.
+       Sorgenti e generatori in igerman98-20161207.tar.bz2.
+es     RLA-ES, Santiago Bosio e collaboratori. MPL 1.1, disponibili anche
+       GPL 3 e LGPL 3. Sorgenti e generatori in rla-es-2.8.zip.
+fr     Dictionnaire classique 7.5, Olivier R., Grammalecte. MPL 2.0.
+en     SCOWL en_US. Vedere dictionary-en.txt per condizioni e attribuzioni.
+en-gb  SCOWL en_GB-ise. Vedere dictionary-en-gb.txt.
+
+Testi integrali delle licenze in GPL-2.0.txt, GPL-3.0.txt, COPYING.MPL.txt
+e MPL-2.0.txt. I diritti di modifica e redistribuzione concessi dai singoli
+componenti restano invariati. I programmi esterni Pandoc e Calibre non sono
+distribuiti con Mark3.

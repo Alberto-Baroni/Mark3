@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { join, dirname, extname, basename } from "node:path";
 import { Publication, publicationFormats, usesPandoc } from "./links";
+import { findPandoc } from "./pandoc";
 import { randomUUID } from "node:crypto";
 export type Page = { html: string; name: string; search?: string };
 const exec = promisify(execFile);
@@ -33,13 +34,11 @@ export function documentHtml(title: string, html: string, site = false) {
   );
 }
 export function pandoc() {
-  const local = join(
-    app.isPackaged ? process.resourcesPath : app.getAppPath(),
-    "tools",
-    "pandoc-3.15",
-    "pandoc.exe",
+  const file = findPandoc(app.isPackaged ? dirname(process.execPath) : app.getAppPath(), app.isPackaged);
+  if (!file) throw Error(
+    "Pandoc assente. Installa Pandoc da pandoc.org o copia pandoc.exe nella cartella pandoc accanto a Mark3.exe.",
   );
-  return existsSync(local) ? local : "pandoc";
+  return file;
 }
 export function ebookConvert() {
   for (const root of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"]]) {
@@ -61,7 +60,7 @@ export async function publish(
   if (convert)
     await exec(pandoc(), ["--version"], { windowsHide: true }).catch(() => {
       throw Error(
-        "Pandoc assente. Esegui tools/pandoc.ps1 o aggiungi Pandoc al PATH.",
+        "Impossibile avviare Pandoc. Verifica l’installazione o la copia portatile.",
       );
     });
   const template: string[] = [];

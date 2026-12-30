@@ -73,6 +73,11 @@ async function test() {
     await click("Apri repository");
     await page.locator("article h1").waitFor();
     await click("Impostazioni");
+    if (!real) {
+      await click("Assistente IA");
+      await page.getByLabel("Server IA", { exact: true }).selectOption("openai");
+      await page.getByLabel("Chiave API", { exact: true }).fill("fake-key");
+    }
     await click("Ricerca vettoriale");
     const ui = page.locator(".vectors");
     const field = (name) => page.getByLabel(name, { exact: true });
@@ -91,6 +96,15 @@ async function test() {
     await click("Chiudi");
     await click("Ricerca vettoriale");
     assert.equal(await field("Server embedding").count(), 0);
+    if (!real) {
+      const cloud = ui.getByRole("checkbox", { name: /Invia domanda ed estratti a OpenAI/ });
+      assert.equal(await cloud.isChecked(), false);
+      await cloud.check();
+      await ui.getByText(/Chat · gpt-4.1-mini/).waitFor();
+      await click("Chiudi");
+      await click("Ricerca vettoriale");
+      assert.equal(await cloud.isChecked(), false);
+    }
     await click("Indicizza documento");
     await ui.getByText(/1 file · 1 passaggio/).waitFor();
     await click("Aggiorna repository");

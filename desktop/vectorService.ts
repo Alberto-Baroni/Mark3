@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import type { Session } from "./catalog";
 import { config, embed } from "./llm";
+import { withKey } from "./apiKeys";
 import { digest, VectorIndex, type Hit, type IndexLabel } from "./vectors";
 const schema = z.object({
   action: z.enum(["status", "index", "search", "clear"]),
@@ -101,13 +102,14 @@ export function setupVectors(
       const index = new VectorIndex(db, scope, labelFor(s, settings));
       if (action === "clear") index.remove();
       if (action === "status") return index.status();
+      const credentials = action === "clear" ? settings : await withKey({ ...settings, service: "vectors" });
       const result = action === "clear" ? index.status() : await index.run(
         s,
         action,
         async (inputs) => {
           const timer = setTimeout(() => controller.abort("timeout"), 180000);
           try {
-            return await embed(settings, inputs, controller.signal);
+            return await embed(credentials, inputs, controller.signal);
           } finally {
             clearTimeout(timer);
           }
