@@ -141,10 +141,6 @@ function App() {
     return off;
   }, []);
   function installUpdate() {
-    if (panel) {
-      window.alert(ui("Chiudi il pannello aperto prima di installare l’aggiornamento."));
-      return;
-    }
     if (!window.confirm(ui("Salvare i documenti modificati, installare l’aggiornamento e riavviare Mark3?"))) return;
     void run(async () => {
       try {
@@ -750,7 +746,7 @@ function App() {
     <div inert={busy} className={dark ? "app dark" : "app"}>
       <style>{css}</style>
       {help !== undefined && (
-        <Help context={help} updates={updates} install={installUpdate} close={() => setHelp(undefined)} />
+        <Help context={help} close={() => setHelp(undefined)} />
       )}
 
       {panel === "Vettori" && lib ? (
@@ -786,6 +782,8 @@ function App() {
         panel && (
           <Panel
             panel={panel}
+            updates={updates}
+            installUpdate={installUpdate}
             proofPreferences={proofPreferences}
             startWithProof={tool === "proof"}
             appearance={
@@ -907,12 +905,17 @@ function App() {
           <ArrowUpFromLine />
           <span>{ui("Esporta")}</span>
         </button>
-        <button title={ui("Impostazioni")} aria-label={ui("Impostazioni")} onClick={() => panelSet("Impostazioni")}>
+        <button
+          className={updates?.release ? "update-available" : undefined}
+          title={updates?.release ? ui("Aggiornamento disponibile · ") + updates.release.version : ui("Impostazioni")}
+          aria-label={ui("Impostazioni")}
+          onClick={() => panelSet("Impostazioni")}
+        >
           <Settings />
         </button>
         <button
-          className={updates?.release ? "help-trigger update-available" : "help-trigger"}
-          title={updates?.release ? ui("Aggiornamento disponibile · ") + updates.release.version : ui("Guida e scorciatoie · F1")}
+          className="help-trigger"
+          title={ui("Guida e scorciatoie · F1")}
           aria-label={ui("Guida")}
           aria-keyshortcuts="F1"
           onClick={openHelp}

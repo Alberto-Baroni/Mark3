@@ -1,3 +1,5 @@
+import { Updates } from "./updates";
+import type { UpdateState } from "../desktop/updateService";
 import { ui } from "./locale";
 import { X, ArrowUpFromLine } from "lucide-react";
 import React, { useState } from "react";
@@ -17,6 +19,8 @@ type Props = {
   appearance: React.ReactNode;
   startWithProof: boolean;
   panel: string;
+  updates?: UpdateState;
+  installUpdate: () => void;
   entries: Entry[];
   tab?: DocumentTab;
   tabs: DocumentTab[];
@@ -33,6 +37,8 @@ export function Panel({
   appearance,
   startWithProof,
   panel,
+  updates,
+  installUpdate,
   entries,
   tab,
   tabs,
@@ -106,7 +112,7 @@ export function Panel({
           {panel === "Impostazioni" && (
             <div className="preferences">
               <div role="group" aria-label={ui("Sezioni impostazioni")}>
-                {["Aspetto ed editor", "Correttore", "Assistente IA", "Ricerca vettoriale", "Archiviazione"].map((item) => (
+                {["Aspetto ed editor", "Correttore", "Assistente IA", "Ricerca vettoriale", "Archiviazione", "Verifica aggiornamenti"].map((item) => (
                   <button
                     key={item}
                     aria-pressed={category === item}
@@ -116,6 +122,7 @@ export function Panel({
                     }}
                   >
                     {ui(item)}
+                    {item === "Verifica aggiornamenti" && updates?.release && " · " + updates.release.version}
                   </button>
                 ))}
               </div>
@@ -175,6 +182,9 @@ export function Panel({
               )}
               {category === "Assistente IA" && <ModelSettings service="ai" />}
               {category === "Ricerca vettoriale" && <ModelSettings service="vectors" />}
+              {category === "Verifica aggiornamenti" && (updates
+                ? <Updates state={updates} install={installUpdate} />
+                : <p>{ui("Caricamento…")}</p>)}
               {category === "Archiviazione" && <Maintenance />}
             </div>
           )}

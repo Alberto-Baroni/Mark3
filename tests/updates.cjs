@@ -26,7 +26,7 @@ async function test() {
         BrowserWindow.getAllWindows()[0].setIgnoreMouseEvents(true);
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [release] });
       }, release);
-      await click("Guida");
+      await click("Impostazioni");
       await page.getByRole("button", { name: /Verifica aggiornamenti/ }).click();
       if (old) {
         await click("Scegli cartella…");

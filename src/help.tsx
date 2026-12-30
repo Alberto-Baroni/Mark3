@@ -1,7 +1,5 @@
 import { ui } from "./locale";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Updates } from "./updates";
-import type { UpdateState } from "../desktop/updateService";
 import {
   BookOpen,
   Keyboard,
@@ -341,6 +339,10 @@ const topics: Topic[] = [
     icon: PanelsTopLeft,
     items: [
       [
+        ui("Verifica aggiornamenti"),
+        ui("Apri Impostazioni → Verifica aggiornamenti. Scegli GitHub Releases o una cartella, poi premi Verifica ora. Puoi attivare la verifica all’avvio."),
+      ],
+      [
         ui("Lingua dell’interfaccia"),
         ui("Mark3 segue la lingua di Windows. In Impostazioni → Aspetto ed editor scegli Italiano, English o Lingua di sistema e riavvia Mark3. Le lingue del correttore restano indipendenti."),
       ],
@@ -408,19 +410,15 @@ function normalize(s: string) {
     .replace(/\s*\+\s*/g, "+");
 }
 export function Help({
-  updates, install,
   close,
   context,
 }: {
-  updates?: UpdateState;
-  install: () => void;
   close: () => void;
   context: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const [query, search] = useState("");
-  const [showUpdates, toggle] = useState(false);
   const [filter, select] = useState(contexts[context] || ui("Scorciatoie"));
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -474,11 +472,6 @@ export function Help({
     >
       <div className="help-top">
         <h2 id="help-title">{ui("Guida di Mark3")}</h2>
-        {updates && <button className="updates-toggle" aria-pressed={showUpdates}
-          onClick={() => toggle(!showUpdates)}>
-          {showUpdates ? ui("Torna alla guida") : ui("Verifica aggiornamenti")}
-          {!showUpdates && updates.release && " · " + updates.release.version}
-        </button>}
         <button
           aria-label={ui("Chiudi guida")}
           title={ui("Chiudi guida · Esc")}
@@ -487,7 +480,6 @@ export function Help({
           <X />
         </button>
       </div>
-      {showUpdates && updates ? <Updates state={updates} install={install} /> : <>
       <div className="help-search">
         <Search />
         <input
@@ -568,7 +560,6 @@ export function Help({
           )}
         </div>
       </div>
-      </>}
     </dialog>
   );
 }

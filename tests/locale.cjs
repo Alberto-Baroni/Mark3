@@ -31,9 +31,13 @@ async function test() {
         await click(en ? "Help" : "Guida");
         await page.getByLabel(en ? "Search help" : "Cerca nella guida").fill(en ? "open repository" : "apri repository");
         await page.locator(".help-entry strong").getByText(en ? "Open repository" : "Apri repository", { exact: true }).waitFor();
-        await click(en ? "Check for updates" : "Verifica aggiornamenti");
-        await page.getByText(en ? "Update source" : "Origine degli aggiornamenti").waitFor();
+        const check = en ? "Check for updates" : "Verifica aggiornamenti";
+        assert.equal(await page.getByRole("button", { name: check }).count(), 0);
         await click(en ? "Close help" : "Chiudi guida");
+        await click(en ? "Settings" : "Impostazioni");
+        await click(check);
+        await page.getByText(en ? "Update source" : "Origine degli aggiornamenti").waitFor();
+        await click(en ? "Close" : "Chiudi");
         await click(en ? "New" : "Nuovo");
         await click(en ? "Find and replace" : "Cerca e sostituisci");
         await page.getByPlaceholder(en ? "Find in document" : "Cerca nel documento").waitFor();

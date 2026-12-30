@@ -52,7 +52,7 @@ Mark3 1.9.2 uses Italian when the preferred Windows language is Italian and Engl
 
 ## Updates and signatures
 
-Installed copies from 1.9.0 onward can check **Help → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
+In 1.9.2, installed copies can check **Settings → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
 
 Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. Release 1.9.2 also includes detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher because this release does not have an Authenticode signature.
 
