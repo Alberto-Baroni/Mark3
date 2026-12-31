@@ -97,6 +97,9 @@ export type Entry = {
   broken: string[];
   meta: string;
   warning?: string;
+  ignored?: boolean;
+  modified?: boolean;
+  untracked?: boolean;
 };
 export const publicationFormats = [
   "pdf", "html", "docx", "tex", "epub", "mobi", "md", "site",

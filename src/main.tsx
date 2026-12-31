@@ -70,11 +70,17 @@ declare global {
 }
 function Tree({
   files,
+  ignored,
+  modified,
+  untracked,
   active,
   open,
   prefix = "",
 }: {
   files: string[];
+  ignored: ReadonlySet<string>;
+  modified: ReadonlySet<string>;
+  untracked: ReadonlySet<string>;
   active: string;
   open: (id: string) => void;
   prefix?: string;
@@ -95,13 +101,19 @@ function Tree({
     <>
       {[...dirs].map(([dir, items]) => (
         <details key={dir} open>
-          <summary>
+          <summary
+            data-ignored={ignored.has(prefix + dir + "/") || undefined}
+            title={ignored.has(prefix + dir + "/") ? ui("Cartella ignorata da Git") : undefined}
+          >
             <ChevronRight />
             <FolderClosed />
             {dir}
           </summary>
           <Tree
             files={items}
+            ignored={ignored}
+            modified={modified}
+            untracked={untracked}
             active={active}
             open={open}
             prefix={prefix + dir + "/"}
@@ -111,7 +123,12 @@ function Tree({
       {leaves.map((id) => (
         <button
           key={id}
-          title={id}
+          title={ignored.has(id) ? id + " · " + ui("Ignorato da Git")
+            : untracked.has(id) ? id + " · " + ui("Non tracciato da Git")
+            : modified.has(id) ? id + " · " + ui("Modifiche da committare") : id}
+          data-ignored={ignored.has(id) || undefined}
+          data-modified={modified.has(id) || undefined}
+          data-untracked={untracked.has(id) || undefined}
           className={id === active ? "file-item selected" : "file-item"}
           onClick={() => open(id)}
         >
@@ -127,6 +144,12 @@ function App() {
   const [lib, setLib] = useState<Library>();
   const [turns, setTurns] = useState<Conversation>([]);
   const [entries, index] = useState<Entry[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
+  const { ignored, modified, untracked } = React.useMemo(() => ({
+    ignored: new Set([...folders, ...entries.filter((e) => e.ignored).map((e) => e.id)]),
+    modified: new Set(entries.filter((e) => e.modified).map((e) => e.id)),
+    untracked: new Set(entries.filter((e) => e.untracked).map((e) => e.id)),
+  }), [entries, folders]);
   const [mcp, setMcp] = useState<McpStatus>();
   const [fix, setFix] = useState<Fix>();
   function ai(f?: Fix) {
@@ -184,7 +207,8 @@ function App() {
     [hits, results] = useState<string[]>([]);
   useEffect(
     () =>
-      window.mark3.index((list) => {
+      window.mark3.index((list, dirs) => {
+        setFolders(dirs);
         index(list);
         setLib((old) => (old ? { ...old, files: list.map((e) => e.id) } : old));
       }, setError),
@@ -382,6 +406,7 @@ function App() {
       setTurns([]);
       setMcp(undefined);
       index([]);
+      setFolders([]);
       setLib(next);
       querySet("");
       setFilter("");
@@ -1043,6 +1068,9 @@ function App() {
             <div ref={tree}>
               <Tree
                 files={visible}
+                ignored={ignored}
+                modified={modified}
+                untracked={untracked}
                 active={active}
                 open={(id) => void run(() => show(id))}
               />

@@ -1202,6 +1202,22 @@ main > .md-check {
 .app aside details[open] > summary .lucide:first-child {
   transform: rotate(90deg);
 }
+.app aside summary[data-ignored],
+.app aside .file-item[data-ignored] span {
+  color: var(--muted);
+}
+.app aside .file-item[data-modified] span {
+  color: #925000;
+}
+.app.dark aside .file-item[data-modified] span {
+  color: #ffc16b;
+}
+.app aside .file-item[data-untracked] span {
+  color: #16703b;
+}
+.app.dark aside .file-item[data-untracked] span {
+  color: #75da99;
+}
 .app aside .file-item.selected,
 .app .editor-actions button[aria-pressed="true"] {
   font-weight: 600;

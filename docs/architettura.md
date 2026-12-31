@@ -19,7 +19,7 @@ TypeScript compila il processo principale e il preload in CommonJS nella cartell
 ## Apertura e lettura
 
 1. Il dialogo nativo restituisce al processo principale una selezione esplicita. Annullare mantiene la sessione precedente.
-2. Il processo principale risolve il percorso reale e costruisce un elenco ordinato di identificatori relativi con separatore slash. La scansione ignora nomi che iniziano con punto, node_modules e link simbolici. Le cartelle vuote non appaiono. Un errore di accesso durante la scansione impedisce il cambio di repository.
+2. Il processo principale risolve il percorso reale e costruisce un elenco ordinato di identificatori relativi con separatore slash. La scansione include i Markdown locali anche in percorsi che iniziano con un punto o corrispondono a regole di `.gitignore`. Esclude `.git`, `node_modules` e link simbolici. Le cartelle vuote non appaiono. Un errore di accesso durante la scansione impedisce il cambio di repository.
 3. Il renderer riceve nome, identificatori e documento iniziale. La modalità singola autorizza un unico identificatore. Cambiare repository azzera schede e filtro.
 4. Per ogni lettura il processo principale verifica appartenenza all'elenco, percorso reale interno, tipo e dimensione del file. Conserva percorso e versione originale per identificatore di scheda. Il renderer mantiene le schede in memoria fino alla chiusura.
 5. markdown-it, i suoi plugin e DOMPurify producono HTML filtrato. I titoli generano ancore e voci di navigazione. Un paragrafo [TOC] usa lo stesso indice. I link relativi vengono risolti rispetto alla directory del documento corrente.

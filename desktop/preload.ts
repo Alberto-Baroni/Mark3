@@ -98,8 +98,8 @@ const api = {
     ipcRenderer.invoke("file-version", key, sha),
   fileBlame: (key: string, sha: string, text: string): Promise<Attribution[]> =>
     ipcRenderer.invoke("file-blame", key, sha, text),
-  index: (cb: (list: Entry[]) => void, error: (msg: string) => void) => {
-    const receive = (_: unknown, list: Entry[]) => cb(list),
+  index: (cb: (list: Entry[], folders: string[]) => void, error: (msg: string) => void) => {
+    const receive = (_: unknown, list: Entry[], folders: string[]) => cb(list, folders),
       fail = (_: unknown, msg: string) => error(msg);
     ipcRenderer.on("index", receive);
     ipcRenderer.on("index-error", fail);

@@ -6,6 +6,7 @@ import * as fs from "node:fs/promises";
 import { read, scan, Library } from "./repository";
 import { refs, Entry, resolveId, slug, decode } from "./links";
 import { replace } from "./storage";
+import { treeStatus } from "./git";
 export type Session = { root: string; library: Library; single: boolean };
 export function within(root: string, file: string) {
   const rel = relative(root, file);
@@ -56,6 +57,7 @@ export async function collect(s: Session) {
   return { texts, entries };
 }
 export class Catalog {
+  ignoredFolders: string[] = [];
   db = new DatabaseSync(":memory:");
   entries: Entry[] = [];
   constructor() {
@@ -63,10 +65,19 @@ export class Catalog {
   }
   async build(s: Session) {
     const library = s.single ? s.library : await scan(s.root);
-    const { texts, entries } = await collect({ ...s, library });
+    const [{ texts, entries }, status] = await Promise.all([
+      collect({ ...s, library }),
+      s.single ? undefined : treeStatus(s.root, library.files),
+    ]);
+    this.ignoredFolders = status?.folders ?? [];
     this.db.exec("DELETE FROM docs");
     const insert = this.db.prepare("INSERT INTO docs VALUES(?,?,?)");
-    for (const e of entries) insert.run(e.id, texts.get(e.id) ?? "", e.meta);
+    for (const e of entries) {
+      if (status?.ignored.has(e.id)) e.ignored = true;
+      else if (status?.untracked.has(e.id)) e.untracked = true;
+      else if (status?.modified.has(e.id)) e.modified = true;
+      insert.run(e.id, texts.get(e.id) ?? "", e.meta);
+    }
     this.entries = entries;
     s.library = library;
     return entries;

@@ -3,6 +3,53 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { relative } from "node:path";
 const exec = promisify(execFile);
+
+async function gitPaths(root: string, args: string[], input?: string[]) {
+  if (input?.length === 0) return [];
+  const check = exec("git", args, {
+    cwd: root,
+    windowsHide: true,
+    timeout: 5000,
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  // Git can exit before reading stdin, e.g. outside a working tree.
+  check.child.stdin?.on("error", () => {}).end(input ? input.join("\0") + "\0" : undefined);
+  try {
+    const { stdout } = await check;
+    return stdout.split("\0").filter(Boolean);
+  } catch {
+    // No matches (exit 1) or Git unavailable. Keep all documents visible.
+    return [];
+  }
+}
+
+export async function treeStatus(root: string, files: string[]) {
+  const dirs = new Set<string>();
+  for (const file of files) {
+    for (let i = file.indexOf("/"); i >= 0; i = file.indexOf("/", i + 1))
+      dirs.add(file.slice(0, i + 1));
+  }
+  const check = ["check-ignore", "-z", "--stdin"];
+  const diff = ["diff", "--relative", "--name-only", "--no-renames", "--no-ext-diff", "-z"];
+  const [ignored, folders, staged, unstaged, untracked] = await Promise.all([
+    gitPaths(root, check, files),
+    // A folder can match an ignore rule even if it contains tracked files.
+    gitPaths(root, [...check, "--no-index"], [...dirs]),
+    gitPaths(root, [...diff, "--cached", "--", "."]),
+    gitPaths(root, [...diff, "--", "."]),
+    gitPaths(root, [
+      "ls-files", "--others", "--exclude-standard", "-z", "--",
+      ":(icase)*.md", ":(icase)*.markdown",
+    ]),
+  ]);
+  return {
+    ignored: new Set(ignored),
+    folders,
+    modified: new Set([...staged, ...unstaged]),
+    untracked: new Set(untracked),
+  };
+}
+
 export async function git(root: string, command: string, value: string) {
   const actions: Record<string, string[]> = {
     stage: ["--literal-pathspecs", "add", "--", value],

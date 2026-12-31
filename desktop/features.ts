@@ -21,7 +21,7 @@ import {
   rewrite,
 } from "./catalog";
 import { decode } from "./links";
-import { read } from "./repository";
+import { excludedName, read } from "./repository";
 import { git } from "./git";
 import { fileHistory } from "./fileHistory";
 import { publish } from "./publish";
@@ -68,7 +68,7 @@ export function features(
       catalog.db.close();
       catalog.db = next.db;
       catalog.entries = list;
-      win.webContents.send("index", list);
+      win.webContents.send("index", list, next.ignoredFolders);
     } catch (e) {
       if (!win.isDestroyed()) win.webContents.send("index-error", String(e));
     } finally {
@@ -85,10 +85,9 @@ export function features(
       watcher = watch(s.root, { recursive: !s.single }, (_, file) => {
         if (
           file &&
-          (!/\.(md|markdown)$/i.test(file) ||
-            file
-              .split(sep)
-              .some((x) => x.startsWith(".") || x === "node_modules"))
+          !/^\.git[\\/](index|HEAD|refs[\\/]heads[\\/].+|info[\\/]exclude)$/.test(file) &&
+          (!/\.(md|markdown|gitignore)$/i.test(file) ||
+            file.split(sep).some(excludedName))
         )
           return;
         clearTimeout(timer);

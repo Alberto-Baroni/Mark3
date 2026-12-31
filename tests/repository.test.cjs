@@ -27,6 +27,19 @@ test("Filtra i percorsi e privilegia il README", async (t) => {
   assert.equal(lib.initial, "README.md");
   assert.equal(await read(root, lib, lib.files[1]), "Città");
 });
+test("Mostra i Markdown locali anche con nomi puntati e regole Git", async (t) => {
+  const root = await fixture(t);
+  await fs.writeFile(path.join(root, ".gitignore"), ".docs/\ndocs/\n");
+  await fs.mkdir(path.join(root, ".docs"));
+  const id = ".docs/specifiche.md";
+  await fs.writeFile(path.join(root, id), "Specifiche");
+  await fs.writeFile(path.join(root, ".note.md"), "Note");
+  const lib = await scan(root);
+  assert.ok(lib.files.includes("docs/è.MARKDOWN"));
+  assert.ok(lib.files.includes(".note.md"));
+  assert.equal(await read(root, lib, id), "Specifiche");
+  assert.equal(lib.initial, "README.md");
+});
 test("Il file singolo limita la lettura al documento scelto", async (t) => {
   const root = await fixture(t);
   const lib = await scan(root, "a.md");

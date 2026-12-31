@@ -5,6 +5,10 @@ import * as path from "node:path";
 const markdown = /\.(md|markdown)$/i;
 export type Library = { name: string; files: string[]; initial?: string };
 
+export function excludedName(name: string) {
+  return /^(\.git|node_modules)$/i.test(name);
+}
+
 export async function scan(root: string, single?: string): Promise<Library> {
   const files: string[] = [];
   async function visit(dir: string) {
@@ -12,12 +16,7 @@ export async function scan(root: string, single?: string): Promise<Library> {
       withFileTypes: true,
     });
     for (const entry of entries) {
-      if (
-        entry.isSymbolicLink() ||
-        entry.name.startsWith(".") ||
-        entry.name === "node_modules"
-      )
-        continue;
+      if (entry.isSymbolicLink() || excludedName(entry.name)) continue;
       const id = dir ? dir + "/" + entry.name : entry.name;
       if (entry.isDirectory()) await visit(id);
       else if (entry.isFile() && markdown.test(id)) files.push(id);

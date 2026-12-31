@@ -38,6 +38,13 @@ async function test() {
       }, file);
     const guide = path.join(dir, "guide");
     await fs.mkdir(path.join(guide, "docs"), { recursive: true });
+    const git = (...args) =>
+      require("node:child_process").execFileSync("git", args, {
+        cwd: guide, windowsHide: true,
+      });
+    git("init", "-q");
+    await fs.mkdir(path.join(guide, ".docs"));
+    await fs.writeFile(path.join(guide, ".docs/città privata.md"), "# Bozza");
     await fs.copyFile(
       "docs/requisiti.md",
       path.join(guide, "docs/requisiti.md"),
@@ -46,8 +53,47 @@ async function test() {
       path.join(guide, "README.md"),
       "# Mark3\n\n[Requisiti](docs/requisiti.md)",
     );
+    await fs.writeFile(path.join(guide, ".docs/versionato.md"), "# Versionato");
+    git("add", "-f", "README.md", ".docs/versionato.md");
+    const commit = () =>
+      git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+        "commit", "-qm", "Test");
+    commit();
+    await fs.appendFile(path.join(guide, "README.md"), "\n\nModifica");
+    await fs.writeFile(path.join(guide, ".gitignore"), ".docs/\n");
     await pick(guide);
     await page.getByText("Apri repository", { exact: true }).first().click();
+    const ignored = page.locator(".file-item[data-ignored]");
+    await ignored.waitFor();
+    assert.equal(await ignored.textContent(), "città privata.md");
+    assert.match(await ignored.getAttribute("title"), /Ignorato da Git/);
+    const color = (button) =>
+      button.locator("span").evaluate((el) => getComputedStyle(el).color);
+    const folder = page.locator("summary[data-ignored]");
+    assert.equal(await folder.innerText(), ".docs");
+    assert.equal(await folder.evaluate((el) => getComputedStyle(el).color), await color(ignored));
+    const normal = await color(page.locator('.file-item[title=".docs/versionato.md"]'));
+    assert.notEqual(await color(ignored), normal);
+    const changed = page.locator(".file-item[data-modified]");
+    assert.equal(await changed.textContent(), "README.md");
+    assert.notEqual(await color(changed), normal);
+    assert.notEqual(await color(changed), await color(ignored));
+    const fresh = page.locator(".file-item[data-untracked]");
+    assert.equal(await fresh.textContent(), "requisiti.md");
+    assert.match(await fresh.getAttribute("title"), /Non tracciato da Git/);
+    assert.ok(["rgb(22, 112, 59)", "rgb(117, 218, 153)"].includes(await color(fresh)));
+    git("add", "README.md");
+    await fs.writeFile(path.join(guide, ".gitignore"), "!*.md\n");
+    await ignored.waitFor({ state: "detached" });
+    await folder.waitFor({ state: "detached" });
+    assert.equal(await changed.textContent(), "README.md");
+    const added = page.locator(".file-item").filter({ hasText: "città privata.md" });
+    assert.equal(await added.getAttribute("data-untracked"), "true");
+    git("add", ".docs/città privata.md");
+    await page.locator(".file-item[data-modified]").filter({ hasText: "città privata.md" }).waitFor();
+    commit();
+    await changed.first().waitFor({ state: "detached" });
+    assert.equal(await color(added), normal);
     await page.locator("article a").getByText("Requisiti").click();
     await page.locator("article nav button").first().click();
     assert.equal(await page.locator(".tabs div").count(), 2);
