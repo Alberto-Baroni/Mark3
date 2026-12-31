@@ -35,12 +35,12 @@ const topics: Topic[] = [
       ],
       [
         ui("Apri file"),
-        ui("Scegli un file .md o .markdown. Per seguire collegamenti ad altri documenti apri la cartella come repository."),
+        ui("Scegli un file .md o .markdown, trascinalo nella finestra o usa «Apri con» dal sistema. Per seguire collegamenti ad altri documenti apri la cartella come repository."),
         "Ctrl+O",
       ],
       [
         ui("Apri repository"),
-        ui("Seleziona la cartella principale. Mark3 indicizza anche i documenti nelle sottocartelle."),
+        ui("Seleziona o trascina una cartella, anche senza Git. Mark3 mostra i file .md e .markdown di tutte le sottocartelle. Usa il filtro per cercare un percorso."),
         ui("Ctrl+Maiusc+O"),
       ],
       [

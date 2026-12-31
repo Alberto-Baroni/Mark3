@@ -1,6 +1,6 @@
 {
   "name": "mark3",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "license": "MIT",
   "description": "",
   "main": "build/main.js",
@@ -9,6 +9,7 @@
     "build": "tsc && tsc -p desktop && vite build --base=./ && node tools/assets.cjs",
     "start": "npm run build && electron .",
     "test:ui": "npm run build && node tests/ui.cjs",
+    "test:open": "npm run build && node tests/open-file.cjs",
     "package": "npm run build && node tools/package.cjs",
     "package:linux": "npm run build && node tools/package.cjs --linux",
     "acceptance": "npm run build && node tests/acceptance.cjs",

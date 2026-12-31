@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Language, Preference } from "./locale";
 import type { Library } from "./repository";
 import type { Entry, Publication } from "./links";
@@ -6,7 +6,29 @@ import type { Page } from "./publish";
 import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
+window.addEventListener("dragover", event => {
+  if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+}, true);
+window.addEventListener("drop", event => {
+  const files = event.dataTransfer?.files;
+  if (!files?.length) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (event.isTrusted && files.length === 1) {
+    const path = webUtils.getPathForFile(files[0]);
+    if (path) ipcRenderer.send("drop-file", path);
+  }
+}, true);
+
 const api = {
+  listenFiles: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on("file-request", listener);
+    ipcRenderer.send("listen-files");
+    return () => { ipcRenderer.removeListener("file-request", listener); };
+  },
+  takeFile: (): Promise<{ key?: string; id?: string; library?: Library } | undefined> =>
+    ipcRenderer.invoke("take-file"),
   linux: process.platform === "linux",
   language: process.argv.includes("--mark3-ui=en") ? "en" as Language : "it" as Language,
   preference: (process.argv.includes("--mark3-preference=en") ? "en" :

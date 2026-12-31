@@ -4,7 +4,7 @@ Mark3 is an offline Markdown editor for Windows and Linux x64. The [release page
 
 ## Release signatures
 
-Windows version 1.9.2 uses Ed25519 for the update manifest and detached installer and ZIP signatures. [Verification instructions](README.md#publishing-a-signed-release) are in the README. These signatures do not establish Windows Authenticode trust. Check each release for signature availability. Linux packages use SHA-256 checksums and are unsigned.
+Windows version 1.9.4 uses Ed25519 for the update manifest and detached installer and ZIP signatures. [Verification instructions](README.md#publishing-a-signed-release) are in the README. These signatures do not establish Windows Authenticode trust. Check each release for signature availability. Linux packages use SHA-256 checksums and are unsigned.
 
 ## Proposed Authenticode signing
 

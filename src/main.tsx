@@ -94,7 +94,7 @@ function Tree({
   return (
     <>
       {[...dirs].map(([dir, items]) => (
-        <details key={dir} open={items.includes(active) || undefined}>
+        <details key={dir} open>
           <summary>
             <ChevronRight />
             <FolderClosed />
@@ -263,6 +263,13 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
+  const tree = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const selector = filter ? "details" : "details:has(.file-item.selected)";
+    tree.current?.querySelectorAll<HTMLDetailsElement>(selector).forEach(folder => {
+      folder.open = true;
+    });
+  }, [active, filter]);
   const [dark, setDark] = useState(() => localStorage.getItem("dark") === "on");
   useEffect(() => {
     localStorage.setItem("dark", dark ? "on" : "off");
@@ -359,15 +366,17 @@ function App() {
     for (const doc of docs) doc.destroy();
     return true;
   }
-  function choose(single: boolean, recent?: (typeof recents)[number]) {
+  function choose(single: boolean, recent?: (typeof recents)[number], external = false) {
     void run(async () => {
-      const existing = tabs.find((doc) => doc.key === recent?.key);
+      const request = external ? await window.mark3.takeFile() : undefined;
+      const target = request ?? recent;
+      const existing = tabs.find((doc) => doc.key === target?.key);
       if (existing) {
         setTab(existing);
         return;
       }
-      if (recent?.id) return show(recent.id);
-      const next = await window.mark3.choose(single, recent?.path);
+      if (target?.id) return show(target.id);
+      const next = external ? request?.library : await window.mark3.choose(single, recent?.path);
       if (!next || !(await release(tabs))) return;
       await window.mark3.activate();
       setTurns([]);
@@ -381,6 +390,13 @@ function App() {
       if (next.initial) await show(next.initial, "", true);
     });
   }
+  const [fileRequests, setFileRequests] = useState(0);
+  useEffect(() => window.mark3.listenFiles(() => setFileRequests(n => n + 1)), []);
+  useEffect(() => {
+    if (!fileRequests || busy || lock.current || panel || help !== undefined) return;
+    setFileRequests(n => n - 1);
+    choose(true, undefined, true);
+  }, [fileRequests, busy, panel, help]);
   React.useLayoutEffect(() =>
     window.mark3.mcpListen(async (cmd) => {
       if (!lib || !mcp) throw Error(ui("Sessione MCP non attiva"));
@@ -1024,11 +1040,13 @@ function App() {
                 onChange={(e) => setFilter(e.target.value)}
               />
             </div>
-            <Tree
-              files={visible}
-              active={active}
-              open={(id) => void run(() => show(id))}
-            />
+            <div ref={tree}>
+              <Tree
+                files={visible}
+                active={active}
+                open={(id) => void run(() => show(id))}
+              />
+            </div>
             {!visible.length && ui("Nessun documento")}
           </>
         )}
@@ -1223,12 +1241,18 @@ function App() {
                 <p>
                   {lib
                     ? ui("Usa il pannello laterale o apri un altro repository.")
-                    : ui("Apri una cartella per leggere i documenti e seguire i collegamenti tra file.")}
+                    : ui("Trascina qui un file o una cartella per vedere i documenti Markdown anche nelle sottocartelle.")}
                 </p>
-                <button className="primary" onClick={() => choose(false)}>
-                  <FolderOpen />
-                  {ui("Apri repository")}
-                </button>
+                <div className="welcome-actions">
+                  <button className="primary" onClick={() => choose(true)}>
+                    <FileText />
+                    {ui("Apri file")}
+                  </button>
+                  <button onClick={() => choose(false)}>
+                    <FolderOpen />
+                    {ui("Apri repository")}
+                  </button>
+                </div>
               </div>
             )}
           </section>

@@ -90,12 +90,15 @@ async function pack() {
       compression: "normal",
       linux: {
         executableName: "mark3",
+        executableArgs: ["%f"],
+        mimeTypes: ["text/markdown"],
         category: "Office",
         maintainer: "Alberto Baroni",
         artifactName: "Mark3-${version}-linux-${arch}.${ext}",
       },
       win: { signAndEditExecutable: false },
       nsis: {
+        include: path.resolve("tools/markdown-associations.nsh"),
         artifactName: "Mark3-Setup-${version}.exe",
         oneClick: false,
         perMachine: false,

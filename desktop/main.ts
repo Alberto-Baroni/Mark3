@@ -1,8 +1,7 @@
 import { ui, setLanguage, resolveLanguage, language as uiLanguage, type Preference } from "./locale";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
-import { realpath } from "node:fs/promises";
-import { join, dirname, basename, relative, isAbsolute, sep } from "node:path";
+import { join, dirname, basename, relative, isAbsolute, resolve, sep } from "node:path";
 import { scan, read, Library } from "./repository";
 import { Recents } from "./recents";
 import { setupUpdates } from "./updateService";
@@ -13,8 +12,26 @@ import { language } from "./language";
 import { features } from "./features";
 import { Drafts, normalize, encode, inspect, replace } from "./storage";
 
+const requests: string[] = [];
+let notify: (() => void) | undefined;
+function requestOpen(path: string) {
+  requests.push(path);
+  notify?.();
+}
+function openArgument(argv: string[], cwd: string) {
+  const path = argv.slice(process.defaultApp ? 2 : 1).find(arg => !arg.startsWith("-"));
+  if (path) requestOpen(resolve(cwd, path));
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
-else
+else {
+  openArgument(process.argv, process.cwd());
+  app.on("second-instance", (_, argv, cwd) => {
+    openArgument(argv, cwd);
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win?.isMinimized()) win.restore();
+    win?.focus();
+  });
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     const preferencePath = join(app.getPath("userData"), "ui-language");
@@ -43,10 +60,11 @@ else
       },
     });
     win.once("ready-to-show", () => win.show());
-    app.on("second-instance", () => {
-      if (win.isMinimized()) win.restore();
-      win.focus();
+    ipcMain.on("listen-files", () => {
+      notify = () => win.webContents.send("file-request");
+      requests.forEach(notify);
     });
+    ipcMain.on("drop-file", (_, path: string) => requestOpen(path));
     win.webContents.session.webRequest.onBeforeRequest(
       { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
       (_, done) => done({ cancel: true }),
@@ -70,20 +88,21 @@ else
     const activate = features(win, () => current, open);
     const filters = [{ name: "Markdown", extensions: ["md", "markdown"] }];
     const recents = new Recents(join(app.getPath("userData"), "recent.json"));
+    function describe(path: string, single: boolean) {
+      const id = single && current
+        ? relative(current.root, path).split(sep).join("/")
+        : undefined;
+      const key = single
+        ? [...open].find(([, doc]) => relative(doc.file, path) === "")?.[0]
+        : undefined;
+      return {
+        single, path, key, name: basename(path) || path,
+        id: id && current?.library.files.includes(id) ? id : undefined,
+      };
+    }
     ipcMain.handle("recents", () =>
       [false, true].flatMap((single) =>
-        recents.list(single).map((path) => {
-          const id = single && current
-            ? relative(current.root, path).split(sep).join("/")
-            : undefined;
-          const key = single
-            ? [...open].find(([, doc]) => relative(doc.file, path) === "")?.[0]
-            : undefined;
-          return {
-            single, path, key, name: basename(path) || path,
-            id: id && current?.library.files.includes(id) ? id : undefined,
-          };
-        }),
+        recents.list(single).map(path => describe(path, single)),
       ),
     );
     ipcMain.handle("remove-recent", (_, single: boolean, path: string) =>
@@ -92,6 +111,22 @@ else
     ipcMain.on("visit", (_, key: string) => {
       const doc = open.get(key);
       if (doc) recents.update(true, doc.file);
+    });
+    async function prepare(selected: string, single: boolean) {
+      const root = single ? dirname(selected) : selected;
+      const library = await scan(root, single ? basename(selected) : undefined);
+      if (single) await read(root, library, basename(selected));
+      pending = { root, library, single };
+      return library;
+    }
+    ipcMain.handle("take-file", async () => {
+      const file = requests.shift();
+      if (!file) return;
+      const path = await realpath(file);
+      if ((await stat(path)).isDirectory())
+        return { library: await prepare(path, false) };
+      const { key, id } = describe(path, true);
+      return { key, id, library: key || id ? undefined : await prepare(path, true) };
     });
     ipcMain.handle("choose", async (_, single: boolean, recent?: string) => {
       let selected: string;
@@ -109,15 +144,7 @@ else
         if (result.canceled) return;
         selected = await realpath(result.filePaths[0]);
       }
-      const root = single ? dirname(selected) : selected;
-      const library = await scan(root, single ? basename(selected) : undefined);
-      if (recent && single) await read(root, library, basename(selected));
-      pending = {
-        root,
-        library,
-        single,
-      };
-      return pending.library;
+      return prepare(selected, single);
     });
     ipcMain.handle("activate", () => {
       stopMcp();
@@ -220,4 +247,5 @@ else
     await setupUpdates(win);
     return win.loadFile(join(__dirname, "renderer/index.html"));
   });
+}
 app.on("window-all-closed", () => app.quit());
