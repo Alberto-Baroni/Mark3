@@ -2,31 +2,55 @@
 
 [![Mark3 — Offline Markdown editor for Windows and Linux](.github/social-preview.png)](https://github.com/Alberto-Baroni/Mark3/releases/latest)
 
-[Download for Windows x64](https://github.com/Alberto-Baroni/Mark3/releases/latest) · [Linux x64](#linux-x64) · [Privacy policy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [MIT license](LICENSE)
-
 [![Windows build](https://github.com/Alberto-Baroni/Mark3/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Alberto-Baroni/Mark3/actions/workflows/windows.yml)
+[![Linux x64 build](https://github.com/Alberto-Baroni/Mark3/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/Alberto-Baroni/Mark3/actions/workflows/linux.yml)
 
-Mark3 is a desktop editor for writing technical documentation in Markdown. Open one file or a folder of linked chapters, edit diagrams and equations, then publish the whole manual as a PDF or a browsable offline site. Your documents stay in ordinary UTF-8 `.md` and `.markdown` files.
+Mark3 is an offline Markdown editor for Windows and Linux. Open a file or a folder of linked chapters, edit diagrams and equations, then publish the whole manual as a PDF or a browsable offline site. Your documents stay in ordinary UTF-8 `.md` and `.markdown` files.
+
+## Download Mark3 1.9.3
+
+| System | Install | Portable |
+| --- | --- | --- |
+| Windows x64 | [Setup EXE](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-Setup-1.9.3.exe) | [ZIP](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-1.9.3-win.zip) |
+| Linux x64 | [Debian / Ubuntu DEB](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-1.9.3-linux-amd64.deb) | [tar.gz](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-1.9.3-linux-x64.tar.gz) |
+
+[Release notes in English and Italian](docs/mark3-1.9.3.md) · [Verify downloads](#verify-downloads) · [All releases](https://github.com/Alberto-Baroni/Mark3/releases) · [Privacy policy](PRIVACY.md) · [MIT license](LICENSE)
 
 ## Install and try it
 
-1. On Linux, follow the [Linux instructions](#linux-x64). On Windows, open the [latest release](https://github.com/Alberto-Baroni/Mark3/releases/latest). Run the **Setup EXE** for a per-user installation, or extract the **Windows ZIP** to a writable folder and run `Mark3.exe`. Keep the extracted files together. No account, Node.js or web server is required.
-2. Choose **Open file** or **Open repository**. A repository can be any folder of Markdown files. Git is optional. To explore the editor, copy the bundled `resources\examples` folder somewhere writable and open its [sample manual](examples/README.md).
-3. Switch between **Read**, **Edit**, **Split** and **Live** views. Follow a link to another chapter, double-click an equation to edit it or change the source of a Mermaid diagram.
-4. Choose **Export** and select the current document or the whole repository. Try PDF or an offline site first. Both work without additional tools.
+The packaged editor works without an account, Node.js or a web server.
 
-The interface is available in English and Italian. This guide uses English labels. See the [menu reference and theme example](docs/desktop-guide.md) for the corresponding controls. Creating new files requires a filesystem that supports hard links, such as NTFS or ext4.
+### Windows x64
+
+Run the installer for a per-user installation. For portable use, extract the ZIP to a writable folder and run `Mark3.exe`. Keep the extracted files together.
 
 ### Linux x64
 
-Download the Linux package for your system from [GitHub Releases](https://github.com/Alberto-Baroni/Mark3/releases). Run the following commands in the download directory.
+Run the commands for your package from the download directory.
 
-- **Debian or Ubuntu** — install with `sudo apt install ./Mark3-*-linux-*.deb` and open Mark3 from the applications menu.
-- **Portable** — run `tar -xzf Mark3-*-linux-x64.tar.gz`, enter the extracted directory and run `./mark3` as a regular user. This requires a desktop with Electron dependencies and support for unprivileged user namespaces. If the sandbox cannot start, use the Debian package on a supported distribution.
+**Debian or Ubuntu** — install the package, then open Mark3 from the applications menu.
 
-Updates are manual. Close Mark3 and install the new package or extract the new archive into a fresh directory. Linux packages are unsigned. The Linux packages include a separate SHA256SUMS file for checking file integrity with `sha256sum -c SHA256SUMS`.
+```sh
+sudo apt install ./Mark3-1.9.3-linux-amd64.deb
+```
 
-For optional exports, install Pandoc and Calibre with your distribution's package manager. Mark3 looks for an executable `pandoc/pandoc` beside `mark3` before searching absolute directories in `PATH`.
+**Portable Linux** — extract the archive and launch Mark3 as a regular user.
+
+```sh
+tar -xzf Mark3-1.9.3-linux-x64.tar.gz
+cd Mark3-1.9.3-linux-x64
+./mark3
+```
+
+The portable build requires a desktop with Electron dependencies and support for unprivileged user namespaces. If the sandbox cannot start on Debian or Ubuntu, use the DEB package.
+
+### Try the sample manual
+
+1. Copy the bundled `resources/examples` folder somewhere writable. Choose **Open repository** and select the copied folder to explore the [sample manual](examples/README.md). Any folder of Markdown files works. Git is optional.
+2. Switch between **Read**, **Edit**, **Split** and **Live** views. Follow a link to another chapter, double-click an equation or edit a Mermaid diagram.
+3. Choose **Export** and select the current document or the whole repository. PDF and offline site exports work without additional tools.
+
+The interface is available in English and Italian. This guide uses English labels. See the [menu reference and theme example](docs/desktop-guide.md) for the corresponding controls. Creating new files requires a filesystem that supports hard links, such as NTFS or ext4.
 
 ## Work with a folder of documents
 
@@ -44,9 +68,9 @@ For optional exports, install Pandoc and Calibre with your distribution's packag
 | --- | --- |
 | Markdown, HTML, offline site, PDF | Built in |
 | Word (DOCX), EPUB 3, LaTeX | [Pandoc](https://pandoc.org/installing.html) |
-| MOBI | Pandoc and [Calibre](https://calibre-ebook.com/download_windows) |
+| MOBI | Pandoc and [Calibre](https://calibre-ebook.com/download) |
 
-**Upgrading from 1.9.0?** Starting with 1.9.1, install Pandoc separately and restart Mark3. For portable use, put `pandoc.exe` in a folder named `pandoc` beside `Mark3.exe`. Mark3 checks that folder before standard Windows installations and `PATH`. Keep your copy when upgrading. Calibre provides `ebook-convert` for MOBI export.
+Install Pandoc separately and restart Mark3. For portable use, place `pandoc/pandoc.exe` beside `Mark3.exe` on Windows or an executable `pandoc/pandoc` beside `mark3` on Linux. Mark3 checks this folder before searching `PATH`. Calibre provides `ebook-convert` for MOBI export.
 
 ## Optional AI and automation
 
@@ -63,11 +87,25 @@ Mark3 uses Italian when the preferred system language is Italian and English oth
 
 ## Updates and signatures
 
-On Windows, installed copies from 1.9.2 onward can check **Settings → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
+Save your work and close Mark3 before replacing an installation.
 
-Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. See the release notes for availability of detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher for installers without an Authenticode signature.
+- **Windows installer** — in **Settings → Check for updates**, choose GitHub Releases or a local folder. Startup checks are off by default. Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, run the [1.9.3 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-Setup-1.9.3.exe) without uninstalling first.
+- **Debian or Ubuntu** — download the new DEB and install it with `sudo apt install ./<filename>`, replacing `<filename>` with the downloaded file name.
+- **Portable Windows and Linux** — extract the new archive into a fresh folder. Linux updates are manual.
 
-See [Code signing policy](CODE_SIGNING.md), [verify a download](#publishing-a-signed-release) and [uninstall or remove local data](PRIVACY.md#control-and-deletion).
+See the [code signing policy](CODE_SIGNING.md) and [instructions for removing local data](PRIVACY.md#control-and-deletion).
+
+### Verify downloads
+
+**Windows** — download the matching [installer signature](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-Setup-1.9.3.exe.sig) or [ZIP signature](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/Mark3-1.9.3-win.zip.sig) and keep it beside the package. Follow the [Ed25519 verification steps](#publishing-a-signed-release) below. Windows may show an unknown publisher because the 1.9.3 installer has no Authenticode signature.
+
+**Linux** — download [SHA256SUMS](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.3/SHA256SUMS) into the same directory as your package. Run the following command there and confirm that the file you downloaded is listed with `OK`. The command skips the other package if it is absent.
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The Linux packages are unsigned. The checksums let you compare your files with the release downloads.
 
 ## Build and test
 
@@ -85,16 +123,16 @@ npm start
 | `npm run test:ui` | Run desktop UI tests with Playwright |
 | `npm run acceptance` | Test the sample manual and export formats with Pandoc available |
 | `npm run package:linux` | Create the portable Linux x64 archive in `release/` from Windows or Linux. Linux builds also create a `.deb` package. |
-| `npm run package -- --preview` | Build unsigned Windows packages in `release\preview-<version>\` without using a release key |
+| `npm run package -- --preview` | On Windows, build unsigned packages in `release\preview-<version>\` without using a release key |
 
-The first packaging run downloads [pinned third-party materials](tools/third-party.json). The packager verifies their hashes on each run. See the [Windows workflow](.github/workflows/windows.yml) and [maintainer guide](docs/windows-release.md).
+The first packaging run downloads [pinned third-party materials](tools/third-party.json). The packager verifies their hashes on each run. See the [Windows workflow](.github/workflows/windows.yml), [Linux workflow](.github/workflows/linux.yml) and [maintainer guide](docs/windows-release.md).
 
 ### Publishing a signed release
 
-To verify the EXE or ZIP, download the matching `.sig` file into the same folder. From a trusted checkout after `npm run build`, run the command below with your download path. It prints `Signature OK` on success.
+To verify the EXE or ZIP, download the matching `.sig` file into the same folder. From a trusted checkout after `npm ci` and `npm run build`, run the command below with your download path. It prints `Signature OK` on success.
 
 ```powershell
-node -e "const fs=require('node:fs'),f=process.argv[1];if(!require('node:crypto').verify(null,fs.readFileSync(f),require('./build/updates.js').publicKey,fs.readFileSync(f+'.sig')))throw Error('Invalid signature');console.log('Signature OK')" .\release\Mark3-Setup-1.9.2.exe
+node -e "const fs=require('node:fs'),f=process.argv[1];if(!require('node:crypto').verify(null,fs.readFileSync(f),require('./build/updates.js').publicKey,fs.readFileSync(f+'.sig')))throw Error('Invalid signature');console.log('Signature OK')" .\release\1.9.3\Mark3-Setup-1.9.3.exe
 ```
 
 Maintainers should follow the [release checklist](docs/windows-release.md) before publishing any binaries.
@@ -104,4 +142,3 @@ Maintainers should follow the [release checklist](docs/windows-release.md) befor
 The [architecture notes](docs/architettura.md), [Git history guide](docs/storico-git.md), [vector search guide](docs/mark3-1.6.0-ricerca.md) and [MCP guide](docs/mark3-1.4.0-mcp.md) are in Italian.
 
 Mark3's original code is [MIT licensed](LICENSE). Third-party components retain their own licenses. Windows and Linux packages include `resources\LICENSE.txt`, `resources\NOTICES.txt` and `resources\third-party\README.txt`. See the [component guide](tools/THIRD-PARTY.txt).
-
