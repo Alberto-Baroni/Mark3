@@ -36,7 +36,10 @@ async function test() {
         await click(en ? "Close help" : "Chiudi guida");
         await click(en ? "Settings" : "Impostazioni");
         await click(check);
-        await page.getByText(en ? "Update source" : "Origine degli aggiornamenti").waitFor();
+        if (process.platform === "linux") {
+          await page.getByText(/Linux.*GitHub Releases/).waitFor();
+          assert.equal(await page.locator(".updates button").count(), 0);
+        } else await page.getByText(en ? "Update source" : "Origine degli aggiornamenti").waitFor();
         await click(en ? "Close" : "Chiudi");
         await click(en ? "New" : "Nuovo");
         await click(en ? "Find and replace" : "Cerca e sostituisci");

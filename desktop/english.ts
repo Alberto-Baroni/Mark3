@@ -113,7 +113,7 @@ export const english: Readonly<Record<string, string>> = {
   "Modello Word": "Word template",
   "Impossibile avviare Pandoc. Verifica l’installazione o la copia portatile.": "Could not start Pandoc. Check the installation or portable copy.",
   "Formato o selezione non valida": "Invalid format or selection",
-  "Pandoc assente. Installa Pandoc da pandoc.org o copia pandoc.exe nella cartella pandoc accanto a Mark3.exe.": "Pandoc missing. Install it from pandoc.org or copy pandoc.exe to the pandoc folder beside Mark3.exe.",
+  "Pandoc assente. Installa Pandoc da pandoc.org o, su Windows, copia pandoc.exe nella cartella pandoc accanto a Mark3.exe.": "Pandoc missing. Install it from pandoc.org or, on Windows, copy pandoc.exe to the pandoc folder beside Mark3.exe.",
   "Impossibile salvare i recenti": "Could not save recent items",
   "File non valido o oltre 10 MiB": "Invalid file or larger than 10 MiB",
   "Percorso esterno": "External path",

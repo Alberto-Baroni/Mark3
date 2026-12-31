@@ -1,8 +1,9 @@
 // Italian source strings and their English translations.
 export const english: Readonly<Record<string, string>> = {
+  "Su Linux scarica la nuova versione da GitHub Releases e reinstalla il pacchetto .deb o estrai l’archivio in una nuova cartella.": "On Linux, download the new version from GitHub Releases and reinstall the .deb package or extract the archive to a new folder.",
   "risultati": "results",
   "segnalazioni": "issues",
-  "Mark3 segue la lingua di Windows. In Impostazioni → Aspetto ed editor scegli Italiano, English o Lingua di sistema e riavvia Mark3. Le lingue del correttore restano indipendenti.": "Mark3 follows the Windows display language. In Settings → Appearance and editor, choose Italiano, English or System language and restart Mark3. Proofreading languages remain separate.",
+  "Mark3 segue la lingua del sistema. In Impostazioni → Aspetto ed editor scegli Italiano, English o Lingua di sistema e riavvia Mark3. Le lingue del correttore restano indipendenti.": "Mark3 follows the system language. In Settings → Appearance and editor, choose Italiano, English or System language and restart Mark3. Proofreading languages remain separate.",
   "Correggi il diagramma Mermaid mantenendo i nodi e le relazioni. Errore del parser: ": "Fix the Mermaid diagram while preserving nodes and relationships. Parser error: ",
   "Correggi solo il problema indicato. Mantieni lingua, senso, indentazione e formattazione. Restituisci tutto il passaggio corretto senza spiegazioni.\n": "Fix only the issue described. Preserve the language, meaning, indentation and formatting. Return the entire corrected passage without explanations.\n",
   "Lingua dell’interfaccia": "Interface language",
@@ -238,7 +239,7 @@ export const english: Readonly<Record<string, string>> = {
   "Impaginazione": "Page layout",
   "Seleziona i file o Tutto il repository. Usa la freccia per riordinare i capitoli. L’esportazione include le modifiche delle schede aperte.": "Select files or Entire repository. Use arrows to reorder chapters. Exports include changes in open tabs.",
   "Manuale con più capitoli": "Multi-chapter manual",
-  "Apri Esporta e scegli il formato. Per DOCX, LaTeX, EPUB e MOBI installa Pandoc oppure metti pandoc.exe in una cartella pandoc accanto a Mark3.exe. Per MOBI installa anche Calibre. PDF, HTML, Markdown e Sito offline funzionano senza Pandoc. Premi Crea documento e scegli la destinazione.": "Open Export and select a format. For DOCX, LaTeX, EPUB and MOBI, install Pandoc or put pandoc.exe in a pandoc folder beside Mark3.exe. MOBI also requires Calibre. PDF, HTML, Markdown and Offline site work without Pandoc. Choose Create document and a destination.",
+  "Apri Esporta e scegli il formato. Per DOCX, LaTeX, EPUB e MOBI installa Pandoc oppure, su Windows, metti pandoc.exe in una cartella pandoc accanto a Mark3.exe. Per MOBI installa anche Calibre. PDF, HTML, Markdown e Sito offline funzionano senza Pandoc. Premi Crea documento e scegli la destinazione.": "Open Export and select a format. For DOCX, LaTeX, EPUB and MOBI, install Pandoc or, on Windows, put pandoc.exe in a pandoc folder beside Mark3.exe. MOBI also requires Calibre. PDF, HTML, Markdown and Offline site work without Pandoc. Choose Create document and a destination.",
   "Esporta un documento": "Export a document",
   "Prepara i file da includere nel commit. Salva le modifiche prima di cambiare branch o eseguire pull. Le operazioni verso un server remoto possono richiedere rete.": "Stage files for the commit. Save changes before switching branches or pulling. Remote operations may require a network connection.",
   "Operazioni Git": "Git operations",

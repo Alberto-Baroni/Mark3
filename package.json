@@ -10,6 +10,7 @@
     "start": "npm run build && electron .",
     "test:ui": "npm run build && node tests/ui.cjs",
     "package": "npm run build && node tools/package.cjs",
+    "package:linux": "npm run build && node tools/package.cjs --linux",
     "acceptance": "npm run build && node tests/acceptance.cjs",
     "test:history": "npm run build && node tests/history-ui.cjs",
     "test:ai": "npm run build && node tests/ai.cjs",
@@ -46,6 +47,7 @@
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.8",
+    "@electron/get": "5.1.1",
     "@types/markdown-it": "^14.2.0",
     "@types/markdown-it-footnote": "^3.0.4",
     "@types/node": "^22.20.8",
@@ -70,6 +72,7 @@
     "pdfjs-dist": "^6.5.438",
     "playwright": "^1.66.1",
     "shiki": "^4.8.2",
+    "tar": "8.2.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "yaml": "^2.9.1"

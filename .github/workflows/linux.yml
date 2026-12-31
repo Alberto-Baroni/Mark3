@@ -1,0 +1,53 @@
+name: Linux x64 build
+on:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.13.0'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: node tools/package.cjs --linux
+      - name: Verify Debian metadata and launch the extracted portable editor
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$version"; fi
+          test "$(dpkg-deb -f release/*.deb Architecture)" = amd64
+          test "$(dpkg-deb -f release/*.deb Version)" = "$version"
+          cd release
+          sha256sum *.deb *.tar.gz > SHA256SUMS
+          tar -xzf "Mark3-$version-linux-x64.tar.gz"
+          cd ..
+          exe="release/Mark3-$version-linux-x64/mark3"
+          test -x "$exe"
+          xvfb-run -a node tests/locale.cjs "$exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: mark3-linux-x64
+          path: |
+            release/*.deb
+            release/*.tar.gz
+            release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

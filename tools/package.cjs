@@ -1,10 +1,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { build, Platform } = require("electron-builder");
+const { build, Platform, Arch } = require("electron-builder");
 const { prepare, checkPackage } = require("./third-party.cjs");
 const meta = require("../package.json");
 async function pack() {
   const preview = process.argv.includes("--preview");
+  const linux = process.platform === "linux" || process.argv.includes("--linux");
+  const unpacked = process.argv.includes("--dir");
+  const deb = linux && process.platform === "linux" && !unpacked;
+  const output = preview ? "release/preview-" + meta.version : "release";
+  const electronVersion = require("electron/package.json").version;
   fs.mkdirSync(".stage", { recursive: true });
   const dir = fs.mkdtempSync(".stage/app-");
   await prepare(dir + "/third-party");
@@ -41,6 +46,7 @@ async function pack() {
       version: meta.version,
       license: meta.license,
       description: "Editor Markdown offline",
+      homepage: "https://github.com/Alberto-Baroni/Mark3",
       main: "main.js",
       private: true,
     }),
@@ -64,20 +70,30 @@ async function pack() {
   }
   fs.writeFileSync(dir + "/NOTICES.txt", notices);
   const artifacts = await build({
-    targets: Platform.WINDOWS.createTarget(
-      process.argv.includes("--dir") ? ["dir"] : ["nsis", "zip"],
-    ),
+    targets: linux
+      ? Platform.LINUX.createTarget(deb ? ["deb"] : ["dir"], Arch.x64)
+      : Platform.WINDOWS.createTarget(unpacked ? ["dir"] : ["nsis", "zip"]),
+    publish: "never",
     config: {
       appId: "it.mark3.desktop",
       productName: "Mark3",
-      directories: { app: dir, output: preview ? "release/preview-" + meta.version : "release" },
-      electronVersion: require("electron/package.json").version,
-      electronDist: path.dirname(require("electron")),
+      directories: { app: dir, output },
+      electronVersion,
+      electronDist: linux ? await require("@electron/get").downloadArtifact({
+        version: electronVersion, artifactName: "electron", platform: "linux", arch: "x64",
+        checksums: require("electron/checksums.json"), cacheRoot: path.resolve("build/cache"),
+      }) : path.dirname(require("electron")),
       files: ["main.js", "preload.js", "renderer/**/*", "!renderer/dict/**/*", "!**/node_modules/**/*", "NOTICES.txt"],
       asar: true,
       afterPack: async ({ appOutDir }) => checkPackage(appOutDir),
       npmRebuild: false,
       compression: "normal",
+      linux: {
+        executableName: "mark3",
+        category: "Office",
+        maintainer: "Alberto Baroni",
+        artifactName: "Mark3-${version}-linux-${arch}.${ext}",
+      },
       win: { signAndEditExecutable: false },
       nsis: {
         artifactName: "Mark3-Setup-${version}.exe",
@@ -97,6 +113,18 @@ async function pack() {
       ],
     },
   });
+  if (linux && !unpacked) {
+    // Windows filesystems do not retain the Unix modes from Electron's zip.
+    const cwd = path.join(output, "linux-unpacked");
+    const prefix = `Mark3-${meta.version}-linux-x64`;
+    const executables = new Set(["mark3", "chrome-sandbox", "chrome_crashpad_handler"]);
+    await require("tar").create({
+      cwd, prefix, file: path.join(output, prefix + ".tar.gz"), gzip: true, portable: true,
+      onWriteEntry(entry) {
+        entry.mode = entry.type === "Directory" || executables.has(entry.path) ? 0o755 : 0o644;
+      },
+    }, fs.readdirSync(cwd));
+  }
   const setup = artifacts.find(file => file.endsWith(".exe"));
   if (setup && !preview) {
     require("./sign-release.cjs")(setup, meta.version, artifacts.find(file => file.endsWith(".zip")));

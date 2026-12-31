@@ -37,7 +37,7 @@ export function documentHtml(title: string, html: string, site = false) {
 export function pandoc() {
   const file = findPandoc(app.isPackaged ? dirname(process.execPath) : app.getAppPath(), app.isPackaged);
   if (!file) throw Error(
-    ui("Pandoc assente. Installa Pandoc da pandoc.org o copia pandoc.exe nella cartella pandoc accanto a Mark3.exe."),
+    ui("Pandoc assente. Installa Pandoc da pandoc.org o, su Windows, copia pandoc.exe nella cartella pandoc accanto a Mark3.exe."),
   );
   return file;
 }

@@ -10,8 +10,8 @@ test("Pandoc portatile, installato e PATH. La versione di sviluppo resta separat
   const add = (...parts) => {
     const dir = path.join(root, ...parts);
     fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, "pandoc.exe");
-    fs.writeFileSync(file, "");
+    const file = path.join(dir, process.platform === "win32" ? "pandoc.exe" : "pandoc");
+    fs.writeFileSync(file, "", { mode: 0o755 });
     return file;
   };
   const dev = add("tools", "pandoc-3.15");
@@ -21,7 +21,11 @@ test("Pandoc portatile, installato e PATH. La versione di sviluppo resta separat
   const env = { PATH: '"' + path.dirname(system) + '"', LOCALAPPDATA: path.join(root, "local") };
   assert.equal(findPandoc(root, true, env), system);
   const installed = add("local", "Pandoc");
-  assert.equal(findPandoc(root, true, env), installed);
+  assert.equal(findPandoc(root, true, env), process.platform === "win32" ? installed : system);
   const portable = add("pandoc");
   assert.equal(findPandoc(root, true, env), portable);
+  if (process.platform !== "win32") {
+    fs.chmodSync(portable, 0o644);
+    assert.equal(findPandoc(root, true, env), system);
+  }
 });

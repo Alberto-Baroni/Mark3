@@ -4,6 +4,10 @@ import type { UpdateState } from "../desktop/updateService";
 
 export function Updates({ state, install }: { state: UpdateState; install: () => void }) {
   const { current, status, release, folder, automatic, error, installed } = state;
+  if (window.mark3.linux) return <section className="updates" aria-label={ui("Aggiornamenti")}>
+    <h3>Mark3 {current}</h3>
+    <p>{ui("Su Linux scarica la nuova versione da GitHub Releases e reinstalla il pacchetto .deb o estrai l’archivio in una nuova cartella.")}</p>
+  </section>;
   const busy = ["checking", "downloading", "installing"].includes(status);
   const act = window.mark3.updates;
   return <section className="updates" aria-label={ui("Aggiornamenti")}>

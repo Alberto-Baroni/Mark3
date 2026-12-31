@@ -90,7 +90,7 @@ function checkPackage(root) {
     if (!read("third-party/" + file).length) throw Error("File vuoto: " + file);
   for (const file of ["LICENSE.electron.txt", "LICENSES.chromium.html"])
     if (!fs.statSync(path.join(root, file)).size) throw Error("File vuoto: " + file);
-  if (fs.readdirSync(root, { recursive: true }).some(file => /(^|[\\/])pandoc\.exe$/i.test(file)))
+  if (fs.readdirSync(root, { recursive: true }).some(file => /(^|[\\/])pandoc(?:\.exe)?$/i.test(file) && fs.statSync(path.join(root, file)).isFile()))
     throw Error("Pandoc deve essere distribuito separatamente");
 }
 

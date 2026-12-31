@@ -30,6 +30,11 @@ export async function setupUpdates(win: BrowserWindow) {
   const state: UpdateState = {
     current: app.getVersion(), folder: "", automatic: false, installed: false, status: "idle",
   };
+  if (process.platform === "linux") {
+    // The signed update manifest describes an NSIS installer only.
+    ipcMain.handle("updates", () => state);
+    return;
+  }
   if (app.isPackaged && process.platform === "win32") {
     state.installed = await access(join(dirname(process.execPath), "Uninstall Mark3.exe"))
       .then(() => true, () => false);

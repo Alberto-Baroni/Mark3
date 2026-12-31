@@ -7,6 +7,7 @@ import type { Revision, Attribution } from "./fileHistory";
 import type { McpStatus, Command } from "./mcp";
 import type { Settings, Generation, LlmResult } from "./llm";
 const api = {
+  linux: process.platform === "linux",
   language: process.argv.includes("--mark3-ui=en") ? "en" as Language : "it" as Language,
   preference: (process.argv.includes("--mark3-preference=en") ? "en" :
     process.argv.includes("--mark3-preference=it") ? "it" : "system") as Preference,

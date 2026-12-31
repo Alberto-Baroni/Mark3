@@ -296,7 +296,7 @@ const topics: Topic[] = [
     items: [
       [
         ui("Esporta un documento"),
-        ui("Apri Esporta e scegli il formato. Per DOCX, LaTeX, EPUB e MOBI installa Pandoc oppure metti pandoc.exe in una cartella pandoc accanto a Mark3.exe. Per MOBI installa anche Calibre. PDF, HTML, Markdown e Sito offline funzionano senza Pandoc. Premi Crea documento e scegli la destinazione."),
+        ui("Apri Esporta e scegli il formato. Per DOCX, LaTeX, EPUB e MOBI installa Pandoc oppure, su Windows, metti pandoc.exe in una cartella pandoc accanto a Mark3.exe. Per MOBI installa anche Calibre. PDF, HTML, Markdown e Sito offline funzionano senza Pandoc. Premi Crea documento e scegli la destinazione."),
       ],
       [
         ui("Manuale con più capitoli"),
@@ -340,11 +340,11 @@ const topics: Topic[] = [
     items: [
       [
         ui("Verifica aggiornamenti"),
-        ui("Apri Impostazioni → Verifica aggiornamenti. Scegli GitHub Releases o una cartella, poi premi Verifica ora. Puoi attivare la verifica all’avvio."),
+        window.mark3.linux ? ui("Su Linux scarica la nuova versione da GitHub Releases e reinstalla il pacchetto .deb o estrai l’archivio in una nuova cartella.") : ui("Apri Impostazioni → Verifica aggiornamenti. Scegli GitHub Releases o una cartella, poi premi Verifica ora. Puoi attivare la verifica all’avvio."),
       ],
       [
         ui("Lingua dell’interfaccia"),
-        ui("Mark3 segue la lingua di Windows. In Impostazioni → Aspetto ed editor scegli Italiano, English o Lingua di sistema e riavvia Mark3. Le lingue del correttore restano indipendenti."),
+        ui("Mark3 segue la lingua del sistema. In Impostazioni → Aspetto ed editor scegli Italiano, English o Lingua di sistema e riavvia Mark3. Le lingue del correttore restano indipendenti."),
       ],
       [
         ui("Guida e scorciatoie"),
