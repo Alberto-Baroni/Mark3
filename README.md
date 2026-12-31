@@ -19,12 +19,12 @@ The interface is available in English and Italian. This guide uses English label
 
 ### Linux x64
 
-Build with `npm run package:linux` after `npm ci`, or download the **mark3-linux-x64** artifact from a successful [Linux build](https://github.com/Alberto-Baroni/Mark3/actions/workflows/linux.yml). Extract the artifact ZIP first. Run the following commands in the directory containing the packages.
+Download the Linux package for your system from [GitHub Releases](https://github.com/Alberto-Baroni/Mark3/releases). Run the following commands in the download directory.
 
 - **Debian or Ubuntu** — install with `sudo apt install ./Mark3-*-linux-*.deb` and open Mark3 from the applications menu.
 - **Portable** — run `tar -xzf Mark3-*-linux-x64.tar.gz`, enter the extracted directory and run `./mark3` as a regular user. This requires a desktop with Electron dependencies and support for unprivileged user namespaces. If the sandbox cannot start, use the Debian package on a supported distribution.
 
-Updates are manual. Close Mark3 and install the new package or extract the new archive into a fresh directory. Linux packages are unsigned. The workflow includes SHA256SUMS for checking file integrity with `sha256sum -c SHA256SUMS`.
+Updates are manual. Close Mark3 and install the new package or extract the new archive into a fresh directory. Linux packages are unsigned. The Linux packages include a separate SHA256SUMS file for checking file integrity with `sha256sum -c SHA256SUMS`.
 
 For optional exports, install Pandoc and Calibre with your distribution's package manager. Mark3 looks for an executable `pandoc/pandoc` beside `mark3` before searching absolute directories in `PATH`.
 
@@ -59,13 +59,13 @@ Editing, spelling and full-text search work offline. Mark3 does not download mod
 
 ## Interface language
 
-Mark3 1.9.2 uses Italian when the preferred system language is Italian and English otherwise. In **Settings → Appearance and editor → Interface language**, select **Italiano**, **English** or **System language** and restart Mark3. This setting leaves document content and spelling preferences unchanged.
+Mark3 uses Italian when the preferred system language is Italian and English otherwise. In **Settings → Appearance and editor → Interface language**, select **Italiano**, **English** or **System language** and restart Mark3. This setting leaves document content and spelling preferences unchanged.
 
 ## Updates and signatures
 
-On Windows, installed copies of 1.9.2 can check **Settings → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
+On Windows, installed copies from 1.9.2 onward can check **Settings → Check for updates** using GitHub Releases or a folder you select. Startup checks are off by default. Save your changes before installing. If 1.9.0 or 1.9.1 reports HTTP 200 as an error, close Mark3 and run the [1.9.2 installer](https://github.com/Alberto-Baroni/Mark3/releases/download/1.9.2/Mark3-Setup-1.9.2.exe) without uninstalling first. For portable installations, extract the new ZIP manually.
 
-Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. Release 1.9.2 also includes detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher because this release does not have an Authenticode signature.
+Mark3 verifies the Ed25519 signature on the update manifest and the SHA-512 hash of the installer. See the release notes for availability of detached `.sig` files for the EXE and ZIP. Windows may show an unknown publisher for installers without an Authenticode signature.
 
 See [Code signing policy](CODE_SIGNING.md), [verify a download](#publishing-a-signed-release) and [uninstall or remove local data](PRIVACY.md#control-and-deletion).
 

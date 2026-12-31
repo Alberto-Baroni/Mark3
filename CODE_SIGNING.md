@@ -1,10 +1,10 @@
 # Code signing policy
 
-Mark3 is an offline Markdown editor for Windows x64. The [release page](https://github.com/Alberto-Baroni/Mark3/releases) contains the installer, portable ZIP and information about each version. The [privacy policy](PRIVACY.md) describes optional network access, local storage and uninstallation.
+Mark3 is an offline Markdown editor for Windows and Linux x64. The [release page](https://github.com/Alberto-Baroni/Mark3/releases) contains the Windows installer, portable ZIP, Linux packages and information about each version. The [privacy policy](PRIVACY.md) describes optional network access, local storage and uninstallation.
 
-## Current release
+## Release signatures
 
-Version 1.9.2 uses Ed25519 for the update manifest and detached installer and ZIP signatures. [Verification instructions](README.md#publishing-a-signed-release) are in the README. These signatures do not establish Windows Authenticode trust. Earlier releases may not have detached signatures.
+Windows version 1.9.2 uses Ed25519 for the update manifest and detached installer and ZIP signatures. [Verification instructions](README.md#publishing-a-signed-release) are in the README. These signatures do not establish Windows Authenticode trust. Check each release for signature availability. Linux packages use SHA-256 checksums and are unsigned.
 
 ## Proposed Authenticode signing
 
